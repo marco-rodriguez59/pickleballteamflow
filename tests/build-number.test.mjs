@@ -19,7 +19,12 @@ test('build number input rejects missing, fractional and shell-like values', () 
 test('native workflows assign build numbers automatically without dispatch inputs', () => {
   for (const platform of ['ios', 'android']) {
     const workflow = readFileSync(new URL(`../.github/workflows/${platform}-build.yml`, import.meta.url), 'utf8');
-    assert.match(workflow, /workflow_dispatch:\s*\n\s*jobs:/);
+    // Other triggers and top-level permissions may follow an empty dispatch.
+    const lines = workflow.split(/\r?\n/);
+    const dispatch = lines.findIndex(line => line.trim() === 'workflow_dispatch:');
+    assert.ok(dispatch >= 0, 'manual dispatch is still available');
+    const next = lines.slice(dispatch + 1).find(line => line.trim());
+    assert.ok(next && !/^ {4,}\S/.test(next), 'dispatch must not have inputs');
     assert.ok(workflow.includes('WORKFLOW_RUN_NUMBER: ${{ github.run_number }}'));
     assert.ok(!workflow.includes('inputs.build_number'));
   }
