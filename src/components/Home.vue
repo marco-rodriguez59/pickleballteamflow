@@ -244,7 +244,9 @@
             <p id="play-format-help" class="small text-secondary">{{ playFormats[playFormat].help }}</p>
             <p v-if="schedule.length" class="small text-secondary">Clear Assignments to change the format or existing player levels. Completed rounds will be cleared only after confirmation.</p>
             <template v-if="playFormat !== 'standard'">
-              <p class="small text-secondary">A is the higher-level group; B is the lower-level group. These choices apply to today only.</p>
+              <h3 class="h5">Levels for today</h3>
+              <p class="small text-secondary">Saved defaults are filled in when you load players. These changes won’t update your saved players.</p>
+              <p class="small text-secondary">A is the higher-level group; B is the lower-level group. You can assign levels here without saving players.</p>
               <div v-for="player in todaySkills.entries" :key="player.id" class="today-level-row">
                 <span>{{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span></span>
                 <SkillLevelSelect :name="player.name" :model-value="player.skillLevel" :disabled="schedule.length > 0 && sessionSkills.some(p => p.id === player.id)" @update:model-value="setTodayLevel(player.id, $event)" />

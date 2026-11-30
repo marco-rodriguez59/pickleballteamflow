@@ -34,7 +34,10 @@
           <h3 id="add-players-title" tabindex="-1">Add Players</h3>
           <form class="library-form" @submit.prevent="addPlayers">
             <ion-textarea v-model="entryText" label="Player names — one per line" label-placement="stacked" fill="outline" :auto-grow="true" :rows="4" placeholder="Andrea&#10;Marco R" />
-            <SkillLevelSelect v-if="entryReview.count === 1" name="New player" v-model="entrySkillLevel" />
+            <template v-if="entryReview.count === 1">
+              <SkillLevelSelect label="Default skill level" name="New player" v-model="entrySkillLevel" />
+              <p class="library-help">Optional. Used when this player is loaded into a game.</p>
+            </template>
             <p aria-live="polite">{{ entryReview.count }} entered · {{ entryReview.accepted.length }} new · {{ entryReview.skipped.length }} skipped</p>
             <p v-if="entryReview.skipped.length" class="library-help">Already saved or repeated: {{ entryReview.skipped.join(', ') }}. Use distinct names for different people.</p>
             <p v-if="editorOpen" class="library-help">New players are saved when you save this roster.</p>
@@ -63,14 +66,14 @@
             <p v-if="!selectedIds.length" class="roster-members-empty library-help">
               No players added yet. Use <strong>Add Players</strong> to select from your library.
             </p>
-            <p class="library-help">Names and skill levels update saved player defaults when you Save Roster. Today’s players stay unchanged. Cancel discards these edits.</p>
+            <p class="library-help">Set defaults for this group here. Default skill levels are used when players are loaded into a game. Save Roster keeps name and default changes across saved rosters; today’s players stay unchanged. Cancel discards these edits.</p>
             <ul v-if="selectedIds.length" class="roster-member-list">
               <li v-for="id in selectedIds" :key="id" class="roster-member-row">
                 <img class="library-player-badge" src="../assets/saved-player-pickleball.png" width="32" height="32" alt="" aria-hidden="true">
                 <div class="roster-member-name">
                   <label :for="`member-name-${id}`">Player name</label>
                   <input :id="`member-name-${id}`" :value="playerName(id)" @input="renamedPlayers[id] = $event.target.value" autocomplete="off">
-                  <SkillLevelSelect :name="playerName(id)" :model-value="Object.prototype.hasOwnProperty.call(stagedSkillLevels, id) ? stagedSkillLevels[id] : data.players.find(p => p.id === id)?.skillLevel" @update:model-value="stagedSkillLevels[id] = $event" />
+                  <SkillLevelSelect label="Default skill level" :name="playerName(id)" :model-value="Object.prototype.hasOwnProperty.call(stagedSkillLevels, id) ? stagedSkillLevels[id] : data.players.find(p => p.id === id)?.skillLevel" @update:model-value="stagedSkillLevels[id] = $event" />
                 </div>
                 <ion-button
                   fill="clear"
@@ -125,7 +128,7 @@
                 <component :is="selectingForPlay ? 'label' : 'div'" class="library-player-label" :class="{ 'player-display-only': !selectingForPlay }">
                   <input v-if="selectingForPlay" v-model="selectedIds" type="checkbox" :value="player.id">
                   <img class="library-player-badge" src="../assets/saved-player-pickleball.png" width="38" height="38" alt="" aria-hidden="true">
-                  <span>{{ player.displayName }}<small>Skill level: {{ player.skillLevel || 'Unassigned' }}</small><small v-if="duplicateName(player)">Same name · Entry {{ data.players.findIndex(p => p.id === player.id) + 1 }}. Rename to distinguish.</small></span>
+                  <span>{{ player.displayName }}<small>Default skill level: {{ player.skillLevel || 'Unassigned' }}</small><small v-if="duplicateName(player)">Same name · Entry {{ data.players.findIndex(p => p.id === player.id) + 1 }}. Rename to distinguish.</small></span>
                 </component>
                 <div v-if="!selectingForPlay" class="library-actions">
                   <ion-button class="player-icon-action" fill="outline" :aria-label="`Edit ${player.displayName}`" title="Edit player" @click="startRename(player)"><ion-icon slot="icon-only" :icon="pencilOutline" aria-hidden="true" /></ion-button>
@@ -135,8 +138,8 @@
               <form v-if="editingPlayerId === player.id" class="library-form" @submit.prevent="renamePlayer">
                 <label :for="`rename-${player.id}`">New display name</label>
                 <input :id="`rename-${player.id}`" v-model="editedName" autocomplete="off">
-                <SkillLevelSelect :name="editedName" v-model="editedSkillLevel" />
-                <p class="library-help">Updates saved rosters. Today's roster and generated rounds stay unchanged.</p>
+                <SkillLevelSelect label="Default skill level" :name="editedName" v-model="editedSkillLevel" />
+                <p class="library-help">Default skill level is optional and used when this player is loaded into a game. Saving updates this player across saved rosters; today’s roster and generated rounds stay unchanged.</p>
                 <div class="library-actions">
                   <ion-button type="submit" :disabled="!editedName.trim()">Save Player</ion-button>
                   <ion-button fill="outline" @click="editingPlayerId = null">Cancel</ion-button>

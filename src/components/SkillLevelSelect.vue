@@ -1,5 +1,5 @@
 <template>
-  <ion-select :value="modelValue || 'unassigned'" :disabled="disabled" :aria-label="`${name}: skill level`" label="Skill level" label-placement="stacked" interface="popover" :interface-options="{ cssClass: 'saved-roster-overlay' }" class="skill-level-select" @ionChange="$emit('update:modelValue', $event.detail.value === 'unassigned' ? null : $event.detail.value)">
+  <ion-select :value="modelValue || 'unassigned'" :disabled="disabled" :aria-label="`${name}: ${label}`" :label="label" label-placement="stacked" interface="popover" :interface-options="{ cssClass: 'saved-roster-overlay' }" class="skill-level-select" @ionChange="$emit('update:modelValue', $event.detail.value === 'unassigned' ? null : $event.detail.value)">
     <ion-select-option value="unassigned">Unassigned</ion-select-option>
     <ion-select-option value="A">A — Higher level</ion-select-option>
     <ion-select-option value="B">B — Lower level</ion-select-option>
@@ -7,7 +7,7 @@
 </template>
 <script setup>
 import { IonSelect, IonSelectOption } from '@ionic/vue';
-defineProps({ modelValue: { default: null }, name: String, disabled: Boolean });
+defineProps({ modelValue: { default: null }, name: String, disabled: Boolean, label: { type: String, default: 'Level for today' } });
 defineEmits(['update:modelValue']);
 </script>
 <style>
