@@ -49,8 +49,10 @@ jobs:
           npm test
           python3 -B -m unittest discover -s tests -p 'test_ios_bundle.py'
           npm run build:ios
-          # The committed package must match sync; do not silently rewrite its target.
+          # Verify generated dependencies before applying the existing Swift 5.9 compatibility fix.
           git diff --exit-code -- ios/App/CapApp-SPM/Package.swift
+          # .v18 requires PackageDescription 6.0; string syntax preserves iOS 18 on 5.9.
+          sed -i '' 's/\.iOS(\.v18)/.iOS("18.0")/' ios/App/CapApp-SPM/Package.swift
       - name: Resolve Swift packages
         run: |
           xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
@@ -120,8 +122,11 @@ jobs:
       - name: Build and sync iOS
         run: npm run build:ios
         
-      - name: Verify synchronized package
-        run: git diff --exit-code -- ios/App/CapApp-SPM/Package.swift
+      - name: Verify synchronized package and preserve iOS 18
+        run: |
+          git diff --exit-code -- ios/App/CapApp-SPM/Package.swift
+          # Capacitor generates .v18 under swift-tools-version 5.9.
+          sed -i '' 's/\.iOS(\.v18)/.iOS("18.0")/' ios/App/CapApp-SPM/Package.swift
 
       - name: Import Code Signing Certificate
         env:

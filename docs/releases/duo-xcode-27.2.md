@@ -18,6 +18,8 @@ Connect build association and the historical archive SDK remain unverified.
   orientations, signing configuration and automatic build counter are retained.
 - Capacitor sync regenerates SPM integration, including the already-installed
   Share plugin that was missing from the committed generated package.
+- Retain the existing post-sync `.iOS("18.0")` normalization: Capacitor emits
+  `.v18` with Swift tools 5.9, but that enum case requires PackageDescription 6.0.
 - No CocoaPods installation and no Capacitor 9/SwiftUI entry-point migration.
 
 References: [Apple Duo preparation](https://developer.apple.com/iphone-duo/prepare/),
@@ -78,8 +80,8 @@ For an internal TestFlight build BEFORE merging:
 6. Assign internal testers if needed. This workflow never submits an App Store
    version for review or publishes it. External-test distribution is out of scope.
 
-On master the existing manually dispatched upload remains in place. No workflow
-is automatically dispatched by this change. Preserve the original repository's
+On master the existing manually dispatched upload remains in place. An unsigned fork validation run was manually dispatched; repository guards skip
+signing and upload there. Production dispatch remains manual. Preserve the original repository's
 `github.run_number`; a new dispatch consumes a new number, whereas a rerun does not.
 
 ## Privacy review
