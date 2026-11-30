@@ -1,9 +1,14 @@
 # Duo native validation checkpoint
 
-Base: `anigels/pickleballteamflow` master `b970bb1`. This checkpoint does not
-change the app version, minimum iOS version, gameplay, storage, or web layout.
+Base: `anigels/pickleballteamflow` master `b970bb1`. The next release is 1.5.0, approved for Duo support and a subsequent feature.
+Package metadata, iOS marketing version and Android versionName agree; automatic
+build numbering is unchanged. Minimum iOS version, gameplay, storage and web layout
+are unchanged. The Android production release declaration remains null until public release.
 Production lookup on 2026-11-30 returned 1.4.1 / iOS 18.0. Authenticated App Store
-Connect build association and the historical archive SDK remain unverified.
+Connect build association remains unverified. Original repository run 74 logs were
+subsequently retrieved: Xcode 26.6, SDK iphoneos26.5, Node 22.23.3/npm 10.9.9,
+macos-26-arm64 image 20261013.0424.1. That run successfully uploaded build 74;
+confirm in App Store Connect that it is the binary assigned to production.
 
 ## Toolchain and native changes
 
@@ -63,8 +68,8 @@ still need real native validation; JavaScript tests cannot replace that.
 For an internal TestFlight build BEFORE merging:
 
 1. Verify the currently released version/build in App Store Connect and preserve
-   the known-good archive metadata. If Apple has closed the 1.4.1 upload train,
-   choose and approve the next marketing version separately; do not reset builds.
+   the known-good archive metadata. Use the approved 1.5.0 marketing version for successive internal builds;
+   do not reset build numbers. Additional feature work can use later 1.5.0 builds.
 2. A maintainer must mirror this reviewed branch as `feat/duo-xcode-27.2` in
    `marco-rodriguez59/pickleballteamflow`. Release builds intentionally cannot run
    from the fork's independent workflow counter.
