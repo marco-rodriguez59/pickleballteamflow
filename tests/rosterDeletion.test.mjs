@@ -4,7 +4,7 @@ import { emptyRosterData, deleteSavedPlayer, isRosterData } from '../src/service
 import { createRosterPersistence, ROSTER_STORAGE_KEY } from '../src/services/rosterPersistence.mjs';
 function fixture(count) {
   const data = emptyRosterData();
-  data.players = [{id:'a',displayName:'Same Name'},{id:'b',displayName:'Same Name'}];
+  data.players = [{id:'a',displayName:'Same Name',skillLevel:null},{id:'b',displayName:'Same Name',skillLevel:null}];
   data.workingRoster.namesText = 'Same Name\nGuest';
   data.rosters = Array.from({length:count},(_,i)=>({id:`r${i}`,name:`Group ${i}`,playerIds:i ? ['b','a'] : ['a']}));
   return data;

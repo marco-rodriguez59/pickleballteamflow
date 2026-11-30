@@ -1,5 +1,14 @@
 // Help content only; no session or persistence dependencies.
 export const helpTopics = [
+  { id: 'skill-levels', title: 'Optional Skill Levels & Play Formats', steps: [
+    'Standard Rotation is the default. Enter names and play without assigning skill levels; saved levels do not affect Standard assignments.',
+    'For skill-aware play, choose Balanced Mix or Group by Level in Game Setup. Assign each player A (higher-level group) or B (lower-level group). Unassigned players need a level before generation.',
+    'Balanced Mix creates A+B teams against A+B teams on as many courts as possible. Uneven counts may need same-level or mixed exception courts.',
+    'Group by Level places A courts first, then B courts, with mixed overflow when a group cannot fill a complete court. Sit-out fairness always comes first.',
+    'Existing saved players start Unassigned after updating; no level is guessed. Use the pencil in Saved Players to set Default skill level. You can also edit names and defaults while editing a saved roster; Save Roster commits them together and Cancel discards them.',
+    'Default skill level in Players is optional and used when a player is loaded into a game. Levels for today on Play lets you adjust those starting values without changing saved players. You can also enter names and assign today’s levels without saving anyone. Existing session levels and format are locked until assignments are cleared with confirmation.',
+    'Regenerate Open Rounds uses the session format, levels and actual completed-round partners and opponents, including swaps. Completed rounds remain unchanged. New guests need a level before skill-aware regeneration.'
+  ], notes: ['Repeated partnerships eventually become unavoidable when eligible partners run out. Uneven attendance, limited courts, completed history and manual swaps may require earlier repeats. Manual swaps remain available even if they change a court’s skill composition.', 'A and B are relative to your group, not official ratings. No scores or accounts are needed.'], keywords: 'balanced mix group level skill A B unassigned defaults overrides' },
   { id: 'getting-started', title: 'Getting Started', steps: [
     'Start on Play: enter 8–24 names, one per line, or Scan Names from Photo. No saved-player setup is required. Load Players & Rosters is optional.',
     'Choose 2–12 available courts and the number of rounds. Each full court needs four players; extra players rotate through sit-outs.',
@@ -13,7 +22,7 @@ export const helpTopics = [
     'Adjust attendance in the Player Roster on Play: remove absent names and type guests on new lines. These edits change today’s roster only. Generate assignments when ready.',
     'To keep the names entered on Play, choose Save Players & Roster. Enter a new roster name and tap Save Roster. This creates a named roster and saves any new players to your library. To change an existing saved group, edit it under Players → Saved Rosters.',
     'To change a saved group: open Players → Saved Rosters and tap its pencil. Use a member’s trash icon to remove them from this roster only; they remain in Saved Players. Use Add Players to select additional saved players, then Save Roster and confirm the update. Cancel discards unsaved roster edits.',
-    'To rename a saved player: open Players → Players, tap the pencil beside their name, edit the name, and tap Save name. This updates the name throughout your saved rosters. The Player Roster on Play and generated rounds stay unchanged.',
+    'To rename a saved player: open Players → Players, tap the pencil beside their name, edit the name, and tap Save Player. This updates the name throughout your saved rosters. The Player Roster on Play and generated rounds stay unchanged.',
     'Delete asks for confirmation. Deleting a saved player removes them from every saved roster, but leaves today’s roster and rounds unchanged. Deleting a roster keeps its saved players. Empty saved rosters are kept.'
   ], notes: ["Saved rosters are reusable groups. Changes to today's players won't change a saved roster unless you save those changes.", 'Saved Players is alphabetical; saved rosters keep their player order. Give people with the same name distinct display names, such as Marco R and Marco S.', 'Clearing today’s roster does not delete saved players or rosters. Your saved library and today’s draft stay on this device. Generated rounds are not restored after closing the app.'] },
   { id: 'rounds', title: 'Managing Rounds', steps: [

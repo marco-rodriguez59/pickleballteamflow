@@ -1,4 +1,4 @@
-import { emptyRosterData, isRosterData } from './rosterData.mjs';
+import { emptyRosterData, isRosterData, migrateRosterData } from './rosterData.mjs';
 
 export const ROSTER_STORAGE_KEY = 'ptf.savedRosters';
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -16,8 +16,7 @@ export function createRosterPersistence(getStorage = () => globalThis.localStora
     lastRaw = storage.getItem(ROSTER_STORAGE_KEY);
     if (lastRaw !== null) {
       const parsed = JSON.parse(lastRaw);
-      if (!isRosterData(parsed)) throw new TypeError('Unsupported or invalid roster data');
-      data = parsed;
+      data = migrateRosterData(parsed);
     }
   } catch {
     // Never replace unreadable data with defaults. The app can still work in memory.

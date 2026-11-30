@@ -237,6 +237,24 @@
             </div>
           </div>
 
+          <section class="skill-setup" aria-label="Play format">
+            <ion-select v-model="playFormat" label="Play Format" label-placement="stacked" fill="outline" interface="popover" :interface-options="{ cssClass: 'saved-roster-overlay' }" :disabled="schedule.length > 0" aria-describedby="play-format-help">
+              <ion-select-option v-for="(format, key) in playFormats" :key="key" :value="key">{{ format.label }}</ion-select-option>
+            </ion-select>
+            <p id="play-format-help" class="small text-secondary">{{ playFormats[playFormat].help }}</p>
+            <p v-if="schedule.length" class="small text-secondary">Clear Assignments to change the format or existing player levels. Completed rounds will be cleared only after confirmation.</p>
+            <template v-if="playFormat !== 'standard'">
+              <h3 class="h5">Levels for today</h3>
+              <p class="small text-secondary">Saved defaults are filled in when you load players. These changes won’t update your saved players.</p>
+              <p class="small text-secondary">A is the higher-level group; B is the lower-level group. You can assign levels here without saving players.</p>
+              <div v-for="player in todaySkills.entries" :key="player.id" class="today-level-row">
+                <span>{{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span></span>
+                <SkillLevelSelect :name="player.name" :model-value="player.skillLevel" :disabled="schedule.length > 0 && sessionSkills.some(p => p.id === player.id)" @update:model-value="setTodayLevel(player.id, $event)" />
+              </div>
+              <p class="small text-secondary">{{ skillSummary }}</p>
+            </template>
+          </section>
+
           <div
             class="game-summary"
             aria-label="Game setup summary"
@@ -277,6 +295,7 @@
             aria-live="polite"
             aria-atomic="true"
           >
+            <p v-if="skillGuidance">{{ skillGuidance }}</p>
             <p v-if="rosterGuidance">{{ rosterGuidance }}</p>
             <p v-if="courtCapacityGuidance">{{ courtCapacityGuidance }}</p>
           </div>
@@ -507,7 +526,7 @@
                   </span>
 
                   <span class="sit-out-player-name">
-                    {{ player.name }}
+                    {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
                   </span>
                 </span>
               </div>
@@ -545,7 +564,7 @@
                   </div>
 
                   <h4 class="court-title">
-                    Court {{ court.courtNumber }}
+                    Court {{ court.courtNumber }} <small v-if="sessionFormat !== 'standard'">· {{ skillCourtLabel(court) }}</small>
                   </h4>
                 </div>
 
@@ -589,7 +608,7 @@
                       </span>
 
                       <span class="player-name-text">
-                        {{ player.name }}
+                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
                       </span>
                     </span>
 
@@ -647,7 +666,7 @@
                       </span>
 
                       <span class="vs-player-name">
-                        {{ player.name }}
+                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
                       </span>
                       <ion-icon
                         v-if="!round.closed"
@@ -703,7 +722,7 @@
                       </span>
 
                       <span class="vs-player-name">
-                        {{ player.name }}
+                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
                       </span>
                       <ion-icon
                         v-if="!round.closed"
@@ -1154,6 +1173,9 @@ import courtLayoutIcon from '../assets/court-layout.svg';
 import { openRateApp, recordGameCompleted, markRated, markDeclined, requestCompletionReview } from '../services/rateApp.js';
 import { inject } from 'vue';
 import PlayerRosterSelector from './PlayerRosterSelector.vue';
+import SkillLevelSelect from './SkillLevelSelect.vue';
+import { PLAY_FORMATS, buildSkillRound, regenerateSkillSchedule, composition } from '../services/skillScheduling.mjs';
+import { reconcileToday, applySavedDefaults } from '../services/skillRoster.mjs';
 import { prepareRosterSelection } from '../services/rosterSelection.mjs';
 import { reviewRosterImport, saveRosterFromText } from '../services/rosterImport.mjs';
 
@@ -1162,6 +1184,7 @@ export default {
 
   components: {
     PlayerRosterSelector,
+    SkillLevelSelect,
     IonButton,
     IonCard,
     IonCardContent,
@@ -1213,6 +1236,11 @@ export default {
         isPlatform('android') ||
         isPlatform('mobile'),
 
+      playFormats: PLAY_FORMATS,
+      playFormat: data.workingRoster.playFormat || 'standard',
+      todaySkills: reconcileToday(data.workingRoster.namesText, data.workingRoster.skillEntries || [], data.players, data.workingRoster.nextSkillId || 1),
+      sessionFormat: 'standard',
+      sessionSkills: [],
       namesText: data.workingRoster.namesText,
       courtCount: data.workingRoster.courtCount,
       roundCount: data.workingRoster.roundCount,
@@ -1264,12 +1292,25 @@ export default {
   // Hydration happens in data(), before these watchers are installed. Synchronous
   // writes avoid losing the last edit if the app is immediately closed/backgrounded.
   watch: {
-    namesText: { handler: 'persistWorkingRoster', flush: 'sync' },
+    namesText: { handler() { this.syncTodaySkills(); this.persistWorkingRoster(); }, flush: 'sync' },
+    playFormat: { handler: 'persistWorkingRoster', flush: 'sync' },
     courtCount: { handler: 'persistWorkingRoster', flush: 'sync' },
     roundCount: { handler: 'persistWorkingRoster', flush: 'sync' }
   },
 
   computed: {
+    skillMissing() { return this.playFormat === 'standard' ? 0 : this.todaySkills.entries.filter(p => !p.skillLevel).length; },
+    skillGuidance() { return this.skillMissing ? `Assign A or B to ${this.skillMissing} remaining ${this.skillMissing === 1 ? 'player' : 'players'} to use ${PLAY_FORMATS[this.playFormat].label}.` : ''; },
+    skillSummary() {
+      if (this.playFormat === 'standard' || this.skillMissing || this.players.length < 8) return '';
+      if (this.players.length > this.courtCount * 4) return 'Court composition varies with fair sit-outs. All players keep their turn to play.';
+      const a = this.todaySkills.entries.filter(p => p.skillLevel === 'A').length;
+      const c = composition(a, this.players.length-a, this.playFormat);
+      const courts = n => `${n} ${n === 1 ? 'court' : 'courts'}`;
+      return this.playFormat === 'balanced'
+        ? `${courts(c.balanced)} with A+B teams available.${c.a+c.b ? ` ${courts(c.a+c.b)} with same-level teams needed.` : ''}${c.overflow ? ' 1 mixed exception court needed.' : ''}`
+        : `${courts(c.a)} for A · ${courts(c.b)} for B · ${courts(c.overflow)} with mixed overflow.`;
+    },
     selectedSwapSide() {
       const { court, player } = this.subModal;
       const index = court?.players.findIndex(p => p.id === player?.id) ?? -1;
@@ -1339,7 +1380,7 @@ export default {
         this.players.length >= 8 &&
         this.players.length <= 24 &&
         this.courtCount > 0 &&
-        this.roundCount > 0
+        this.roundCount > 0 && !this.skillMissing
       );
     },
 
@@ -1396,6 +1437,22 @@ export default {
   },
 
   methods: {
+    syncTodaySkills() {
+      this.todaySkills = reconcileToday(this.namesText, this.todaySkills.entries, this.rosterPersistence.snapshot().data.players, this.todaySkills.nextId);
+    },
+    setTodayLevel(id, level) {
+      if (this.schedule.length && this.sessionSkills.some(p => p.id === id)) return;
+      this.todaySkills.entries = this.todaySkills.entries.map(p => p.id === id ? { ...p, skillLevel: level } : p);
+      this.persistWorkingRoster();
+    },
+    skillCourtLabel(court) {
+      const a = court.players.filter(p=>p.skillLevel==='A').length;
+      if(this.sessionFormat==='standard')return '';
+      if(a===4)return 'A court';
+      if(a===0)return 'B court';
+      if(this.sessionFormat==='grouped')return 'Mixed overflow';
+      return a===2 && court.players[0].skillLevel!==court.players[1].skillLevel && court.players[2].skillLevel!==court.players[3].skillLevel ? 'Balanced Mix' : 'Mixed exception';
+    },
     openPlayerSelector() {
       this.selectorOpen = true;
     },
@@ -1478,6 +1535,8 @@ export default {
           namesText: this.namesText,
           hasAssignments: this.schedule.length > 0
         });
+        this.todaySkills.entries = applySavedDefaults(this.todaySkills.entries, this.rosterPersistence.snapshot().data.players, selection.playerIds);
+        this.persistWorkingRoster();
         this.selectorOpen = false;
       } catch (error) {
         this.showMessage(error.message, 'alert alert-warning');
@@ -1488,7 +1547,10 @@ export default {
       const result = this.rosterPersistence.saveWorkingRoster({
         namesText: this.namesText,
         courtCount: this.courtCount,
-        roundCount: this.roundCount
+        roundCount: this.roundCount,
+        playFormat: this.playFormat,
+        skillEntries: this.todaySkills.entries,
+        nextSkillId: this.todaySkills.nextId
       });
       this.rosterStorageStatus = result.status;
       this.warnIfRosterNotSaved();
@@ -2062,6 +2124,7 @@ export default {
     },
     
     generate() {
+      if (this.skillMissing) { this.showMessage(this.skillGuidance); return; }
       if (
         !this.players ||
         this.players.length < 8 ||
@@ -2131,12 +2194,16 @@ export default {
         );
       }
 
+      this.sessionFormat = this.playFormat;
+      this.sessionSkills = this.todaySkills.entries.map(p=>({...p}));
       const roster =
         this.players.map(
           p => ({
             ...p
           })
         );
+
+      if (this.sessionFormat !== 'standard') roster.splice(0, roster.length, ...this.sessionSkills.map(p=>({...p,sitOuts:0,lastSatRound:-Infinity})));
 
       const partnerCount =
         new Map();
@@ -2155,13 +2222,13 @@ export default {
         r++
       ) {
         const round =
-          buildRound(
+          buildSkillRound(
             roster,
             r,
             this.courtCount,
             partnerCount,
             opponentCount,
-            individualOpponentCount
+            individualOpponentCount, this.sessionFormat
           );
 
         round.sitOut.forEach(
@@ -2364,6 +2431,14 @@ export default {
     // ---------------------------------------------------------
 
     regenerateRemaining() {
+      if (this.sessionFormat !== 'standard') {
+        if(this.players.length < 8 || this.players.length > 24 || this.skillMissing) { this.showMessage(this.skillGuidance || 'Please enter between 8 and 24 player names.'); return; }
+        const roster = this.todaySkills.entries.map(p=>({...p,skillLevel:this.sessionSkills.find(old=>old.id===p.id)?.skillLevel ?? p.skillLevel}));
+        this.schedule = regenerateSkillSchedule(this.schedule,roster,this.courtCount,this.sessionFormat);
+        this.sessionSkills = roster.map(p=>({...p}));
+        this.showMessage('Open rounds regenerated using the session skill levels. Completed rounds are unchanged.', 'alert alert-success');
+        return;
+      }
       if (
         !this.players ||
         this.players.length < 8

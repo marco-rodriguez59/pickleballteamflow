@@ -34,6 +34,10 @@
           <h3 id="add-players-title" tabindex="-1">Add Players</h3>
           <form class="library-form" @submit.prevent="addPlayers">
             <ion-textarea v-model="entryText" label="Player names — one per line" label-placement="stacked" fill="outline" :auto-grow="true" :rows="4" placeholder="Andrea&#10;Marco R" />
+            <template v-if="entryReview.count === 1">
+              <SkillLevelSelect label="Default skill level" name="New player" v-model="entrySkillLevel" />
+              <p class="library-help">Optional. Used when this player is loaded into a game.</p>
+            </template>
             <p aria-live="polite">{{ entryReview.count }} entered · {{ entryReview.accepted.length }} new · {{ entryReview.skipped.length }} skipped</p>
             <p v-if="entryReview.skipped.length" class="library-help">Already saved or repeated: {{ entryReview.skipped.join(', ') }}. Use distinct names for different people.</p>
             <p v-if="editorOpen" class="library-help">New players are saved when you save this roster.</p>
@@ -62,10 +66,15 @@
             <p v-if="!selectedIds.length" class="roster-members-empty library-help">
               No players added yet. Use <strong>Add Players</strong> to select from your library.
             </p>
-            <ul v-else class="roster-member-list">
+            <p class="library-help">Set defaults for this group here. Default skill levels are used when players are loaded into a game. Save Roster keeps name and default changes across saved rosters; today’s players stay unchanged. Cancel discards these edits.</p>
+            <ul v-if="selectedIds.length" class="roster-member-list">
               <li v-for="id in selectedIds" :key="id" class="roster-member-row">
                 <img class="library-player-badge" src="../assets/saved-player-pickleball.png" width="32" height="32" alt="" aria-hidden="true">
-                <span class="roster-member-name">{{ playerName(id) }}</span>
+                <div class="roster-member-name">
+                  <label :for="`member-name-${id}`">Player name</label>
+                  <input :id="`member-name-${id}`" :value="playerName(id)" @input="renamedPlayers[id] = $event.target.value" autocomplete="off">
+                  <SkillLevelSelect label="Default skill level" :name="playerName(id)" :model-value="Object.prototype.hasOwnProperty.call(stagedSkillLevels, id) ? stagedSkillLevels[id] : data.players.find(p => p.id === id)?.skillLevel" @update:model-value="stagedSkillLevels[id] = $event" />
+                </div>
                 <ion-button
                   fill="clear"
                   color="danger"
@@ -119,19 +128,20 @@
                 <component :is="selectingForPlay ? 'label' : 'div'" class="library-player-label" :class="{ 'player-display-only': !selectingForPlay }">
                   <input v-if="selectingForPlay" v-model="selectedIds" type="checkbox" :value="player.id">
                   <img class="library-player-badge" src="../assets/saved-player-pickleball.png" width="38" height="38" alt="" aria-hidden="true">
-                  <span>{{ player.displayName }}<small v-if="duplicateName(player)">Same name · Entry {{ data.players.findIndex(p => p.id === player.id) + 1 }}. Rename to distinguish.</small></span>
+                  <span>{{ player.displayName }}<small>Default skill level: {{ player.skillLevel || 'Unassigned' }}</small><small v-if="duplicateName(player)">Same name · Entry {{ data.players.findIndex(p => p.id === player.id) + 1 }}. Rename to distinguish.</small></span>
                 </component>
                 <div v-if="!selectingForPlay" class="library-actions">
-                  <ion-button class="player-icon-action" fill="outline" :aria-label="`Edit ${player.displayName}`" title="Edit player name" @click="startRename(player)"><ion-icon slot="icon-only" :icon="pencilOutline" aria-hidden="true" /></ion-button>
+                  <ion-button class="player-icon-action" fill="outline" :aria-label="`Edit ${player.displayName}`" title="Edit player" @click="startRename(player)"><ion-icon slot="icon-only" :icon="pencilOutline" aria-hidden="true" /></ion-button>
                   <ion-button class="player-icon-action" fill="outline" color="danger" :aria-label="`Delete ${player.displayName}`" title="Delete player" @click="requestDelete('player', player)"><ion-icon slot="icon-only" :icon="trashOutline" aria-hidden="true" /></ion-button>
                 </div>
               </div>
               <form v-if="editingPlayerId === player.id" class="library-form" @submit.prevent="renamePlayer">
                 <label :for="`rename-${player.id}`">New display name</label>
                 <input :id="`rename-${player.id}`" v-model="editedName" autocomplete="off">
-                <p class="library-help">Updates saved rosters. Today's roster and generated rounds stay unchanged.</p>
+                <SkillLevelSelect label="Default skill level" :name="editedName" v-model="editedSkillLevel" />
+                <p class="library-help">Default skill level is optional and used when this player is loaded into a game. Saving updates this player across saved rosters; today’s roster and generated rounds stay unchanged.</p>
                 <div class="library-actions">
-                  <ion-button type="submit" :disabled="!editedName.trim()">Save name</ion-button>
+                  <ion-button type="submit" :disabled="!editedName.trim()">Save Player</ion-button>
                   <ion-button fill="outline" @click="editingPlayerId = null">Cancel</ion-button>
                 </div>
               </form>
@@ -217,17 +227,18 @@
 <script>
 import { IonButton, IonIcon, IonTextarea, IonSearchbar, IonContent, IonLabel, IonModal, IonSegment, IonSegmentButton, IonRadioGroup, IonRadio, IonInput, IonSelect, IonSelectOption, alertController, toastController } from '@ionic/vue';
 import { pencilOutline, trashOutline, addOutline, saveOutline, folderOpenOutline } from 'ionicons/icons';
-import { addSavedPlayer, renameSavedPlayer, deleteSavedPlayer, deleteNamedRoster } from '../services/rosterData.mjs';
+import { addSavedPlayer, renameSavedPlayer, setSavedSkillLevel, deleteSavedPlayer, deleteNamedRoster } from '../services/rosterData.mjs';
 import { createRosterNotifier } from '../services/rosterNotifications.mjs';
 import { browseSavedPlayers, searchSavedRosters } from '../services/rosterBrowsing.mjs';
 import { prepareRosterSelection } from '../services/rosterSelection.mjs';
 import { stagePlayers, reviewPlayerEntry, prepareRosterEditorSave } from '../services/rosterEditor.mjs';
 import { reviewRosterImport, saveRosterFromText } from '../services/rosterImport.mjs';
 import PlayerPickerModal from './PlayerPickerModal.vue';
+import SkillLevelSelect from './SkillLevelSelect.vue';
 
 export default {
   name: 'SavedRostersModal',
-  components: { IonButton, IonIcon, IonTextarea, IonSearchbar, IonContent, IonLabel, IonModal, IonSegment, IonSegmentButton, IonRadioGroup, IonRadio, IonInput, IonSelect, IonSelectOption, PlayerPickerModal },
+  components: { SkillLevelSelect, IonButton, IonIcon, IonTextarea, IonSearchbar, IonContent, IonLabel, IonModal, IonSegment, IonSegmentButton, IonRadioGroup, IonRadio, IonInput, IonSelect, IonSelectOption, PlayerPickerModal },
   setup() { return { pencilOutline, trashOutline, addOutline, saveOutline, folderOpenOutline }; },
   props: {
     isOpen: Boolean,
@@ -244,7 +255,7 @@ export default {
     return {
       data: snapshot.data, storageStatus: snapshot.status, tab: this.initialTab, toastVisible: false, notifier: null, deletionPending: false,
       saveComplete: false, rosterSearch: '', importMode: 'players', importRosterName: '', importRosterId: '',
-      editorOpen: false, stagedPlayers: [], renamedPlayers: {}, addingPlayers: false, entryText: '', selectingForPlay: false, savingRoster: false, search: '', selectedIds: [], editingPlayerId: null, editedName: '',
+      editorOpen: false, stagedPlayers: [], renamedPlayers: {}, stagedSkillLevels: {}, editedSkillLevel: null, addingPlayers: false, entryText: '', entrySkillLevel: null, selectingForPlay: false, savingRoster: false, search: '', selectedIds: [], editingPlayerId: null, editedName: '',
       editingRosterId: null, rosterName: '', pendingApply: null, pickerOpen: false
     };
   },
@@ -294,7 +305,7 @@ export default {
       const alert = await alertController.create({
         header: 'Update saved roster?',
         cssClass: 'saved-roster-overlay',
-        message: 'Replace the saved name and player selection? Players removed from this roster stay in Saved Players. Today’s roster stays unchanged.',
+        message: 'Save the roster name, player selection and saved player defaults? Players removed from this roster stay in Saved Players. Today’s roster stays unchanged.',
         subHeader: name || 'Saved roster',
         buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Update saved roster', role: 'confirm', cssClass: 'roster-confirm-action' }]
       });
@@ -322,10 +333,11 @@ export default {
     },
     commit(change, success) {
       try {
-        const result = this.persistence.save(change(this.persistence.snapshot().data));
+        const result = this.persistence.saveAtomic(change(this.persistence.snapshot().data));
         this.data = result.data;
         this.storageStatus = result.status;
         if (result.status === 'invalid') { this.notify('Changes could not be applied. Please check the selected players.', true); return false; }
+        if (result.status !== 'ready') { this.notify('Changes could not be saved. Please try again.', true); return false; }
         this.notify(result.status === 'ready' ? success : 'Changes are in memory only and could not be saved on this device.', result.status !== 'ready');
         return true;
       } catch (error) {
@@ -333,7 +345,7 @@ export default {
         return false;
       }
     },
-    openPlayerEntry() { this.entryText = ''; this.addingPlayers = true; this.$nextTick(() => document.getElementById('add-players-title')?.focus()); },
+    openPlayerEntry() { this.entryText = ''; this.entrySkillLevel = null; this.addingPlayers = true; this.$nextTick(() => document.getElementById('add-players-title')?.focus()); },
     closePlayerEntry() { this.entryText = ''; this.addingPlayers = false; },
     addPlayers() {
       try {
@@ -341,6 +353,7 @@ export default {
         if (!review.additions.length) { this.notify('No new names to add. Review duplicate names.', true); return; }
         if (this.editorOpen) {
           this.stagedPlayers.push(...review.additions);
+          if (review.count === 1) this.stagedSkillLevels[review.additions[0].id] = this.entrySkillLevel;
           this.selectedIds = [...this.selectedIds, ...review.additions.map(p => p.id)];
           this.search = '';
         } else {
@@ -348,6 +361,7 @@ export default {
           for (const player of review.additions) {
             if (!reviewPlayerEntry(next.players, player.displayName).accepted.length) throw new Error('The library changed. Review the names and try again.');
             next = addSavedPlayer(next, player.displayName, () => player.id);
+            if (review.count === 1) next = setSavedSkillLevel(next, player.id, this.entrySkillLevel);
           }
           const result = this.persistence.saveAtomic(next);
           this.storageStatus = result.status;
@@ -368,6 +382,7 @@ export default {
     startRename(player) {
       this.editingPlayerId = player.id;
       this.editedName = player.displayName;
+      this.editedSkillLevel = player.skillLevel ?? null;
       this.$nextTick(() => document.getElementById(`rename-${player.id}`)?.focus());
     },
     renamePlayer() {
@@ -381,7 +396,7 @@ export default {
         this.notify('Name updated in this draft. Select Save Roster to keep it.');
         return;
       }
-      if (this.commit(data => renameSavedPlayer(data, this.editingPlayerId, this.editedName), 'Player name updated.')) this.editingPlayerId = null;
+      if (this.commit(data => setSavedSkillLevel(renameSavedPlayer(data, this.editingPlayerId, this.editedName), this.editingPlayerId, this.editedSkillLevel), 'Player updated.')) this.editingPlayerId = null;
     },
     async saveRoster() {
       if (this.editingPlayerId) { this.notify('Apply or cancel the player name edit first.', true); return; }
@@ -390,7 +405,7 @@ export default {
       this.savingRoster = true;
       try {
         const next = prepareRosterEditorSave(this.persistence.snapshot().data, {
-          id: this.editingRosterId, name: this.rosterName, playerIds: this.selectedIds, stagedPlayers: this.stagedPlayers, renamedPlayers: this.renamedPlayers
+          id: this.editingRosterId, name: this.rosterName, playerIds: this.selectedIds, stagedPlayers: this.stagedPlayers, renamedPlayers: this.renamedPlayers, skillLevels: this.stagedSkillLevels
         });
         const result = this.persistence.saveAtomic(next);
         this.storageStatus = result.status;
@@ -410,7 +425,7 @@ export default {
     },
     cancelRosterEdit() {
       this.editingRosterId = null; this.rosterName = ''; this.selectedIds = [];
-      this.stagedPlayers = []; this.renamedPlayers = {}; this.editingPlayerId = null; this.editedName = ''; this.editorOpen = false; this.addingPlayers = false; this.entryText = ''; this.selectingForPlay = false; this.pickerOpen = false;
+      this.stagedPlayers = []; this.renamedPlayers = {}; this.stagedSkillLevels = {}; this.editingPlayerId = null; this.editedName = ''; this.editorOpen = false; this.addingPlayers = false; this.entryText = ''; this.selectingForPlay = false; this.pickerOpen = false;
     },
     rosterNames(roster) {
       const names = roster.playerIds.slice(0, 4).map(id => this.data.players.find(p => p.id === id)?.displayName).join(', ');
@@ -440,6 +455,7 @@ export default {
         if (item.kind === 'roster' && item.id === this.importRosterId) this.importRosterId = '';
         if (item.kind === 'player' && item.id === this.editingPlayerId) { this.editingPlayerId = null; this.editedName = ''; }
         this.selectedIds = this.selectedIds.filter(id => this.data.players.some(p => p.id === id));
+        if (item.kind === 'player') { if (this.stagedSkillLevels) delete this.stagedSkillLevels[item.id]; if (this.renamedPlayers) delete this.renamedPlayers[item.id]; }
         this.pendingApply = null;
       }
     },
@@ -515,6 +531,7 @@ p, h2, h3, label, small { overflow-wrap: break-word; }
   background: #ffffff;
   min-height: 48px;
 }
+.roster-member-name input { width: 100%; min-height: 44px; box-sizing: border-box; font: inherit; }
 .roster-member-name { flex: 1 1 0; min-width: 0; font-size: 0.95rem; font-weight: 600; color: #212529; overflow-wrap: anywhere; }
 .roster-member-remove { --padding-start: 0.4rem; --padding-end: 0.4rem; margin: 0; flex-shrink: 0; }
 .add-players-btn { margin-top: 0.25rem; }
