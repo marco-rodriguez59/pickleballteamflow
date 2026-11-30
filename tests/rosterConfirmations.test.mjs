@@ -100,9 +100,9 @@ test('failed editor commit retains staged entries and selection for retry; succe
 });
 
 test('successful generation positions the first round only after rendering', async () => {
-  const api = methods('Home.vue', {buildRound:(_roster,index)=>({index,sitOut:[],closed:false})});
+  const api = methods('Home.vue', {buildSkillRound:(_roster,index)=>({index,sitOut:[],closed:false})});
   let afterRender, focused;
-  const state = {players:Array.from({length:8},(_,i)=>({id:i+1,name:'Player '+i})),namesText:Array.from({length:8},(_,i)=>'Player '+i).join('\n'),courtCount:2,roundCount:3,showMessage(){},$nextTick(fn){afterRender=fn;},focusRound(round){focused=round;}};
+  const state = {playFormat:'standard',todaySkills:{entries:[]},players:Array.from({length:8},(_,i)=>({id:i+1,name:'Player '+i})),namesText:Array.from({length:8},(_,i)=>'Player '+i).join('\n'),courtCount:2,roundCount:3,showMessage(){},$nextTick(fn){afterRender=fn;},focusRound(round){focused=round;}};
   api.generate.call(state);
   assert.equal(focused,undefined);
   assert.equal(state.schedule.length,3);

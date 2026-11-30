@@ -7,7 +7,7 @@ import {
 test('duplicate display names retain distinct stable identities', () => {
   let data = addSavedPlayer(emptyRosterData(), ' Alex ', () => 'a');
   data = addSavedPlayer(data, 'Alex', () => 'b');
-  assert.deepEqual(data.players, [{ id: 'a', displayName: 'Alex' }, { id: 'b', displayName: 'Alex' }]);
+  assert.deepEqual(data.players, [{ id: 'a', displayName: 'Alex', skillLevel: null }, { id: 'b', displayName: 'Alex', skillLevel: null }]);
   assert.throws(() => addSavedPlayer(data, 'Other', () => 'a'));
 });
 
@@ -43,7 +43,7 @@ test('dangling references, duplicate membership and generated ID collisions are 
 });
 
 for (const [label, change] of [
-  ['future version', d => { d.schemaVersion = 2; }],
+  ['future version', d => { d.schemaVersion = 3; }],
   ['missing version', d => { delete d.schemaVersion; }],
   ['invalid players', d => { d.players = {}; }],
   ['missing working roster', d => { delete d.workingRoster; }],

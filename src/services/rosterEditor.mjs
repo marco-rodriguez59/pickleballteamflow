@@ -1,4 +1,4 @@
-import { addSavedPlayer, renameSavedPlayer, saveNamedRoster, createRosterId } from './rosterData.mjs';
+import { addSavedPlayer, renameSavedPlayer, setSavedSkillLevel, saveNamedRoster, createRosterId } from './rosterData.mjs';
 
 const key = name => name.trim().normalize('NFKC').toLowerCase();
 
@@ -21,7 +21,7 @@ export function stagePlayers(players, text, makeId = createRosterId) {
   return { ...review, additions };
 }
 
-export function prepareRosterEditorSave(data, { id, name, playerIds, stagedPlayers, renamedPlayers = {} }) {
+export function prepareRosterEditorSave(data, { id, name, playerIds, stagedPlayers, renamedPlayers = {}, skillLevels = {} }) {
   if (!name.trim()) throw new Error('Enter a roster name.');
   if (!playerIds.length) throw new Error('Select at least one player.');
   let next = data;
@@ -33,5 +33,6 @@ export function prepareRosterEditorSave(data, { id, name, playerIds, stagedPlaye
     if (!reviewPlayerEntry(next.players, player.displayName).accepted.length) throw new Error(`"${player.displayName}" is now in Saved Players. Cancel and reopen this roster to select the saved player.`);
     next = addSavedPlayer(next, player.displayName, () => player.id);
   }
+  for (const [playerId, level] of Object.entries(skillLevels)) next = setSavedSkillLevel(next, playerId, level);
   return saveNamedRoster(next, { id: id ?? undefined, name, playerIds: [...playerIds] });
 }

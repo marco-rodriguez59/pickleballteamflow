@@ -1,5 +1,6 @@
 import { shallowReactive } from 'vue';
 import { createRosterPersistence } from './rosterPersistence.mjs';
+import { reconcileToday, applySavedDefaults } from './skillRoster.mjs';
 import { prepareRosterSelection } from './rosterSelection.mjs';
 
 // One library writer across cached routes. Session state stays owned by Home.
@@ -12,8 +13,12 @@ export function createRosterNavigation(persistence = createRosterPersistence()) 
     apply(selection) {
       const snapshot = persistence.snapshot();
       const namesText = prepareRosterSelection({ ...selection, data: snapshot.data, namesText: this.namesText, hasAssignments: this.hasAssignments });
-      if (this.home) this.home.namesText = namesText;
-      else persistence.saveWorkingRoster({ ...snapshot.data.workingRoster, namesText });
+      if (this.home) this.home.applySavedRoster(selection);
+      else {
+        const working = snapshot.data.workingRoster;
+        const today = reconcileToday(namesText, working.skillEntries || [], snapshot.data.players, working.nextSkillId || 1);
+        persistence.saveWorkingRoster({ ...working, namesText, skillEntries: applySavedDefaults(today.entries,snapshot.data.players,selection.playerIds), nextSkillId: today.nextId });
+      }
     }
   });
 }

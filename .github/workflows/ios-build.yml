@@ -6,6 +6,8 @@ on:
     branches: [master]
     paths:
       - "ios/**"
+      - "src/**"
+      - "tests/*.test.mjs"
       - "package*.json"
       - ".github/workflows/ios-build.yml"
       - "scripts/validate-ios-bundle.py"

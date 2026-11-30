@@ -1,5 +1,5 @@
 // Library IDs deliberately remain separate from Home's positional gameplay IDs.
-export const ROSTER_SCHEMA_VERSION = 1;
+export const ROSTER_SCHEMA_VERSION = 2;
 
 export function emptyRosterData() {
   return {
@@ -17,7 +17,14 @@ const validCount = (value, min, max) => Number.isInteger(value) && value >= min 
 
 export function isWorkingRoster(value) {
   return isRecord(value) && typeof value.namesText === 'string' &&
-    validCount(value.courtCount, 2, 12) && validCount(value.roundCount, 1, 12);
+    validCount(value.courtCount, 2, 12) && validCount(value.roundCount, 1, 12) &&
+    (value.playFormat === undefined || ['standard','balanced','grouped'].includes(value.playFormat)) &&
+    (value.nextSkillId === undefined || Number.isSafeInteger(value.nextSkillId) && value.nextSkillId > 0) &&
+    (value.skillEntries === undefined || Array.isArray(value.skillEntries) &&
+      new Set(value.skillEntries.map(p=>p?.id)).size === value.skillEntries.length &&
+      value.skillEntries.every(p=>isRecord(p) && Number.isSafeInteger(p.id) && p.id > 0 &&
+        isPlayerName(p.name) && [null,'A','B'].includes(p.skillLevel) &&
+        (p.savedPlayerId === null || isLabel(p.savedPlayerId))));
 }
 
 // Reject the whole document rather than silently dropping players or references.
@@ -30,7 +37,7 @@ export function isRosterData(value) {
   const playerIds = new Set();
   for (const player of value.players) {
     if (!isRecord(player) || !isLabel(player.id) || !isLabel(player.displayName) ||
-        playerIds.has(player.id)) return false;
+        playerIds.has(player.id) || ![null, "A", "B"].includes(player.skillLevel)) return false;
     playerIds.add(player.id);
   }
   const rosterIds = new Set();
@@ -68,7 +75,7 @@ export function addSavedPlayer(data, displayName, makeId = newId) {
     throw new TypeError('Invalid player name or ID');
   }
   // Equal display names are allowed; identity must never be inferred from a name.
-  next.players.push({ id, displayName: displayName.trim() });
+  next.players.push({ id, displayName: displayName.trim(), skillLevel: null });
   return next;
 }
 
@@ -110,4 +117,22 @@ export function deleteSavedPlayer(data, id) {
   next.players = next.players.filter(p => p.id !== id);
   for (const roster of next.rosters) roster.playerIds = roster.playerIds.filter(playerId => playerId !== id);
   return next;
+}
+
+export function setSavedSkillLevel(data, id, skillLevel) {
+  const next = copyData(data);
+  const player = next.players.find(p => p.id === id);
+  if (!player || ![null, 'A', 'B'].includes(skillLevel)) throw new TypeError('Invalid skill level');
+  player.skillLevel = skillLevel;
+  return next;
+}
+
+// Migrate in memory first; the next successful atomic document write persists it.
+// Unsupported/corrupt records are never replaced with empty data.
+export function migrateRosterData(value) {
+  if (value?.schemaVersion === 1 && Array.isArray(value.players)) {
+    value = { ...value, schemaVersion: 2, players: value.players.map(p => ({ ...p, skillLevel: null })) };
+  }
+  if (!isRosterData(value)) throw new TypeError('Unsupported or invalid roster data');
+  return value;
 }
