@@ -4,7 +4,6 @@ const STORAGE_KEY = 'pickleball-team-flow.settings.v1';
 
 function loadSettings() {
   const defaults = {
-    courtView: 'vs',
     showNumbers: true
   };
 
@@ -18,10 +17,6 @@ function loadSettings() {
     const parsed = JSON.parse(raw);
 
     return {
-      courtView:
-        parsed.courtView === 'vs'
-          ? 'vs'
-          : 'list',
       showNumbers:
         typeof parsed.showNumbers === 'boolean'
           ? parsed.showNumbers
@@ -38,19 +33,9 @@ function persistSettings() {
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({
-      courtView: settings.courtView,
       showNumbers: settings.showNumbers
     })
   );
-}
-
-export function setCourtView(value) {
-  settings.courtView =
-    value === 'vs'
-      ? 'vs'
-      : 'list';
-
-  persistSettings();
 }
 
 export function setShowNumbers(value) {

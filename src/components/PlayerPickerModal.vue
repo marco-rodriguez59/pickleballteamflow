@@ -46,7 +46,7 @@
               :disabled="!selectedIds.length"
               @click="selectedIds = []"
             >
-              Clear
+              Clear Selection
             </ion-button>
           </div>
 
@@ -88,9 +88,9 @@
       </div>
     </ion-content>
 
-    <footer v-if="selectedIds.length" class="picker-footer">
-      <ion-button expand="block" @click="confirm">
-        Add {{ selectedIds.length }} {{ selectedIds.length === 1 ? 'player' : 'players' }} to roster
+    <footer v-if="players.length" class="picker-footer">
+      <ion-button expand="block" :disabled="!selectedIds.length" @click="confirm">
+        {{ selectedIds.length ? `Add ${selectedIds.length} ${selectedIds.length === 1 ? 'player' : 'players'} to roster` : 'Select players to continue' }}
       </ion-button>
     </footer>
   </ion-modal>

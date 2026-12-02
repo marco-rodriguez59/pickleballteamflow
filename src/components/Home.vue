@@ -10,16 +10,16 @@
         class="home-brand-logo"
         aria-hidden="true"
       >
-    
+
       <div class="home-heading-copy">
         <div class="app-eyebrow">
           PICKLEBALL TEAM FLOW
         </div>
-    
+
         <h1 class="page-title mb-2">
           Pickleball Court Assignments
         </h1>
-    
+
         <p class="page-subtitle text-secondary mb-0">
           Load your roster, configure courts, then generate assignments.
         </p>
@@ -61,7 +61,7 @@
               </div>
 
               <div class="roster-heading-actions">
-                
+
                 <ion-button
                   v-if="players.length"
                   fill="outline"
@@ -107,7 +107,7 @@
                 helper-text="8–24 players are supported."
                 @ionInput="handleRosterInput"
               />
-            
+
               <div
                 class="player-count player-count-floating"
                 :class="{
@@ -322,21 +322,6 @@
             class="secondary-actions"
           >
             <ion-button
-              expand="block"
-              fill="outline"
-              color="danger"
-              class="secondary-action"
-              @click="confirmClearAssignments()"
-            >
-              <ion-icon
-                :icon="trashOutline"
-                slot="start"
-              />
-
-              Clear Assignments
-            </ion-button>
-
-            <ion-button
               v-if="hasOpenRounds"
               expand="block"
               fill="outline"
@@ -349,6 +334,21 @@
               />
 
               Regenerate Open Rounds
+            </ion-button>
+
+            <ion-button
+              expand="block"
+              fill="outline"
+              color="danger"
+              class="secondary-action"
+              @click="confirmClearAssignments()"
+            >
+              <ion-icon
+                :icon="trashOutline"
+                slot="start"
+              />
+
+              Clear Assignments
             </ion-button>
           </div>
         </ion-card-content>
@@ -570,64 +570,8 @@
                   </h4>
                 </div>
 
-                <!-- LIST VIEW -->
-                <div
-                  v-if="courtView === 'list'"
-                  class="court-players"
-                >
-                  <button
-                    v-for="player in court.players"
-                    :key="player.id"
-                    type="button"
-                    class="player-row"
-                    :class="{
-                      'player-row-substitutable':
-                        !round.closed
-                    }"
-                    :disabled="
-                      round.closed
-                    "
-                    :aria-label="
-                      !round.closed
-                        ? 'Swap ' + player.name
-                        : player.name
-                    "
-                    @click="
-                      !round.closed &&
-                      openSubModal(
-                        round,
-                        court,
-                        player
-                      )
-                    "
-                  >
-                    <span class="player-name">
-                      <span
-                        v-if="showNumbers"
-                        class="player-number"
-                      >
-                        #{{ player.id }}
-                      </span>
-
-                      <span class="player-name-text">
-                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
-                      </span>
-                    </span>
-
-                    <ion-icon
-                      v-if="
-                        !round.closed
-                      "
-                      :icon="swapHorizontalOutline"
-                      class="swap-indicator"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-
                 <!-- VS VIEW -->
                 <div
-                  v-else
                   class="vs-matchup"
                 >
                   <div class="vs-team">
@@ -982,43 +926,7 @@
             </ion-button>
           </div>
 
-          <ion-card class="settings-card">
-            <ion-card-content class="settings-card-content">
-              <div class="setting-row">
-                <div class="setting-copy">
-                  <div class="setting-label">
-                    Court View
-                  </div>
 
-                  <div class="setting-help">
-                    Choose between list and VS matchup layouts.
-                  </div>
-                </div>
-
-                <ion-icon
-                  :icon="gridOutline"
-                  aria-hidden="true"
-                  class="setting-row-icon"
-                />
-              </div>
-
-              <ion-segment
-                v-model="courtView"
-                class="view-segment"
-                aria-label="Court assignment view"
-              >
-                <ion-segment-button value="list">
-                  <ion-icon :icon="listOutline" />
-                  <ion-label>List</ion-label>
-                </ion-segment-button>
-
-                <ion-segment-button value="vs">
-                  <ion-icon :icon="gridOutline" />
-                  <ion-label>VS</ion-label>
-                </ion-segment-button>
-              </ion-segment>
-            </ion-card-content>
-          </ion-card>
 
           <ion-card class="settings-card">
             <ion-card-content class="settings-card-content">
@@ -1126,8 +1034,6 @@ import {
   IonIcon,
   IonLabel,
   IonModal,
-  IonSegment,
-  IonSegmentButton,
   IonSelect,
   IonSelectOption,
   IonTextarea,
@@ -1147,7 +1053,6 @@ import {
   gridOutline,
   homeOutline,
   informationCircleOutline,
-  listOutline,
   peopleOutline,
   folderOpenOutline,
   saveOutline,
@@ -1165,7 +1070,6 @@ import {
 } from '../utils.js';
 
 import {
-  setCourtView,
   setShowNumbers,
   settings
 } from '../settingsStore.js';
@@ -1194,8 +1098,6 @@ export default {
     IonIcon,
     IonLabel,
     IonModal,
-    IonSegment,
-    IonSegmentButton,
     IonSelect,
     IonSelectOption,
     IonTextarea,
@@ -1218,7 +1120,6 @@ export default {
       gridOutline,
       homeOutline,
       informationCircleOutline,
-      listOutline,
       peopleOutline,
       folderOpenOutline,
       saveOutline,
@@ -1350,16 +1251,6 @@ export default {
         });
       }
       return groups;
-    },
-
-    courtView: {
-      get() {
-        return settings.courtView;
-      },
-
-      set(value) {
-        setCourtView(value);
-      }
     },
 
     showNumbers: {
@@ -2133,7 +2024,7 @@ export default {
         }
       }
     },
-    
+
     generate() {
       if (this.skillMissing) { this.showMessage(this.skillGuidance); return; }
       if (
@@ -2791,7 +2682,7 @@ export default {
       2rem
     );
   }
-} 
+}
 
 .page-title {
   font-size: clamp(
@@ -2900,7 +2791,7 @@ export default {
 .roster-heading-copy {
   min-width: 0;
 }
-  
+
 .roster-heading-actions {
   display: flex;
   align-items: center;
@@ -2978,7 +2869,7 @@ export default {
 
   pointer-events: none;
 }
-  
+
 .roster-textarea {
   --background: #fbfdf8;
   --border-color: #0e4b2e;
@@ -3157,7 +3048,7 @@ export default {
   text-transform: none;
 }
 
-.secondary-action:not([color="medium"]) {
+.secondary-action:not([color="danger"]) {
   --border-color: #198754;
   --color: #146c43;
 }
@@ -4365,7 +4256,7 @@ input:focus-visible {
 
     gap: 0.75rem;
   }
-  
+
   .roster-heading-actions {
   align-items: flex-end;
   flex-direction: column;

@@ -137,7 +137,7 @@
                   :disabled="!selectedIds.length"
                   @click="selectedIds = []"
                 >
-                  Clear
+                  Clear Selection
                 </ion-button>
               </div>
 

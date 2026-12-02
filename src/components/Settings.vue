@@ -15,43 +15,7 @@
         </p>
       </div>
 
-      <ion-card class="settings-card">
-        <ion-card-content class="settings-card-content">
-          <div class="setting-row">
-            <div class="setting-copy">
-              <div class="setting-label">
-                Court View
-              </div>
 
-              <div class="setting-help">
-                Choose between list and VS matchup layouts.
-              </div>
-            </div>
-
-            <ion-icon
-              :icon="gridOutline"
-              aria-hidden="true"
-              class="setting-row-icon"
-            />
-          </div>
-
-          <ion-segment
-            v-model="courtView"
-            class="view-segment"
-            aria-label="Court assignment view"
-          >
-            <ion-segment-button value="list">
-              <ion-icon :icon="listOutline" />
-              <ion-label>List</ion-label>
-            </ion-segment-button>
-
-            <ion-segment-button value="vs">
-              <ion-icon :icon="gridOutline" />
-              <ion-label>VS</ion-label>
-            </ion-segment-button>
-          </ion-segment>
-        </ion-card-content>
-      </ion-card>
 
       <ion-card class="settings-card">
         <ion-card-content class="settings-card-content">
@@ -156,15 +120,12 @@ import {
   IonCardContent,
   IonIcon,
   IonLabel,
-  IonSegment,
-  IonSegmentButton,
   IonTextarea,
   IonToggle
 } from '@ionic/vue';
 
 import {
   gridOutline,
-  listOutline,
   shareOutline,
   starOutline
 } from 'ionicons/icons';
@@ -173,7 +134,6 @@ import { Share } from '@capacitor/share';
 import { openRateApp } from '../services/rateApp.js';
 
 import {
-  setCourtView,
   setShowNumbers,
   settings
 } from '../settingsStore.js';
@@ -191,8 +151,6 @@ export default {
     IonCardContent,
     IonIcon,
     IonLabel,
-    IonSegment,
-    IonSegmentButton,
     IonTextarea,
     IonToggle
   },
@@ -200,7 +158,6 @@ export default {
   setup() {
     return {
       gridOutline,
-      listOutline,
       shareOutline,
       starOutline
     };
@@ -214,16 +171,6 @@ export default {
   },
 
   computed: {
-    courtView: {
-      get() {
-        return settings.courtView;
-      },
-
-      set(value) {
-        setCourtView(value);
-      }
-    },
-
     showNumbers: {
       get() {
         return settings.showNumbers;
@@ -341,31 +288,6 @@ export default {
 .setting-row-icon {
   font-size: 1.15rem;
   color: #198754;
-}
-
-.view-segment {
-  --background: #eef2ef;
-  --border-radius: 0.75rem;
-
-  width: 100%;
-  min-height: 48px;
-}
-
-.view-segment ion-segment-button {
-  --color: #495057;
-  --color-checked: #ffffff;
-  --indicator-color: #0e4b2e;
-
-  min-width: 0;
-  min-height: 48px;
-
-  font-weight: 700;
-}
-
-.view-segment ion-icon {
-  margin-right: 0.35rem;
-
-  font-size: 18px;
 }
 
 .number-control {
