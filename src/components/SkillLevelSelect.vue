@@ -1,15 +1,25 @@
 <template>
-  <ion-select :value="modelValue || 'unassigned'" :disabled="disabled" :aria-label="`${name}: ${label}`" :label="label" label-placement="stacked" interface="popover" :interface-options="{ cssClass: 'saved-roster-overlay' }" class="skill-level-select" @ionChange="$emit('update:modelValue', $event.detail.value === 'unassigned' ? null : $event.detail.value)">
-    <ion-select-option value="unassigned">Unassigned</ion-select-option>
-    <ion-select-option value="A">A — Higher level</ion-select-option>
-    <ion-select-option value="B">B — Lower level</ion-select-option>
-  </ion-select>
+  <div class="saved-skill-control">
+    <p class="saved-skill-label">{{ label }}</p>
+    <SetupChoiceGroup :model-value="modelValue" :options="options" :label="`${name}: ${label}`" :disabled="disabled" @update:model-value="$emit('update:modelValue', $event)" />
+    <p class="saved-skill-key">A = higher level · B = lower level</p>
+  </div>
 </template>
 <script setup>
-import { IonSelect, IonSelectOption } from '@ionic/vue';
-defineProps({ modelValue: { default: null }, name: String, disabled: Boolean, label: { type: String, default: 'Level for today' } });
+import SetupChoiceGroup from './SetupChoiceGroup.vue';
+defineProps({ modelValue: { default: null }, name: String, disabled: Boolean, label: { type: String, default: 'Default skill level' } });
 defineEmits(['update:modelValue']);
+const options = [
+  { value: null, label: 'Unassigned', accessibleLabel: 'Unassigned — no default skill level' },
+  { value: 'A', label: 'A', accessibleLabel: 'A — higher level' },
+  { value: 'B', label: 'B', accessibleLabel: 'B — lower level' }
+];
 </script>
+<style scoped>
+.saved-skill-control { min-width: 0; max-width: 100%; margin-block: .75rem; }
+.saved-skill-label { margin: 0 0 .5rem; font-weight: 700; }
+.saved-skill-key { margin: .5rem 0 0; font-size: .9em; }
+</style>
 <style>
 .skill-level-select { min-height: 44px; min-width: 0; max-width: 100%; --highlight-color-focused: var(--ion-color-primary); }
 .skill-level-select::part(text) { white-space: normal; overflow-wrap: break-word; }
