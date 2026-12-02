@@ -6,7 +6,7 @@
           <ion-button fill="outline" @click="$emit('close')">Close</ion-button>
         </header>
     <component :is="embedded ? 'div' : 'ion-content'">
-      <div class="library-shell" :class="{ 'library-toast-visible': toastVisible }">
+      <div class="library-shell">
 
         <details v-if="tab !== 'save' && !editorOpen && !addingPlayers" class="library-context-help">
           <summary>About saved rosters</summary>
@@ -54,10 +54,14 @@
         <section v-if="editorOpen && !addingPlayers" aria-labelledby="roster-selection-title">
           <div class="library-panel roster-editor-panel">
             <h3 id="roster-selection-title" tabindex="-1">{{ editingRosterId ? 'Edit Roster' : 'Create Roster' }}</h3>
-            <ion-input v-model="rosterName" label="Roster Name" label-placement="stacked" fill="outline" autocomplete="off" placeholder="e.g. Tuesday Morning" />
+            <div class="roster-name-step">
+              <h4>1. Name your roster</h4>
+              <p id="roster-name-help" class="library-help">Give this group a name, then add players and save.</p>
+              <ion-input ref="rosterNameInput" v-model="rosterName" label="Roster name (required)" label-placement="stacked" fill="outline" autocomplete="off" :required="true" aria-describedby="roster-name-help" placeholder="e.g. Tuesday Morning" />
+            </div>
 
             <div class="roster-members-heading">
-              <span class="setting-label">Roster Members</span>
+              <span class="setting-label">2. Add players</span>
               <span class="roster-members-count" aria-live="polite">
                 {{ selectedIds.length }} {{ selectedIds.length === 1 ? 'player' : 'players' }}
               </span>
@@ -160,7 +164,7 @@
               <p class="library-help">{{ roster.playerIds.length }} {{ roster.playerIds.length === 1 ? 'player' : 'players' }}</p>
               <p>{{ rosterNames(roster) }}</p>
               <div class="library-actions">
-                <ion-button v-if="!adminOnly" :disabled="hasAssignments || !roster.playerIds.length" :aria-describedby="hasAssignments ? 'library-session-note' : undefined" :aria-label="`Use ${roster.name} for play`" @click="requestApply(roster.playerIds, 'replace')"><ion-icon :icon="folderOpenOutline" slot="start" aria-hidden="true" />Use for Play</ion-button>
+                <ion-button v-if="!adminOnly" :disabled="hasAssignments || !roster.playerIds.length" :aria-describedby="hasAssignments ? 'library-session-note' : undefined" :aria-label="`Load ${roster.name} for play`" @click="requestApply(roster.playerIds, 'replace')"><ion-icon :icon="folderOpenOutline" slot="start" aria-hidden="true" />Load for Play</ion-button>
                 <ion-button class="player-icon-action" fill="outline" :aria-label="`Edit ${roster.name} roster`" title="Edit roster" @click="editRoster(roster)"><ion-icon :icon="pencilOutline" slot="icon-only" aria-hidden="true" /></ion-button>
                 <ion-button class="player-icon-action" fill="outline" color="danger" :aria-label="`Delete ${roster.name} roster`" title="Delete roster" @click="requestDelete('roster', roster)"><ion-icon :icon="trashOutline" slot="icon-only" aria-hidden="true" /></ion-button>
               </div>
@@ -216,9 +220,14 @@
       <ion-button v-if="selectingForPlay" expand="block" :disabled="hasAssignments" :aria-describedby="hasAssignments ? 'library-session-note' : undefined" @click="requestApply(selectedIds, 'append')">
         Add {{ selectedIds.length }} {{ selectedIds.length === 1 ? 'player' : 'players' }} to today's roster
       </ion-button>
-      <div v-else class="library-actions">
-        <ion-button :disabled="!rosterName.trim() || !selectedIds.length || savingRoster || !!editingPlayerId" @click="saveRoster"><ion-icon :icon="saveOutline" slot="start" aria-hidden="true" />Save Roster · {{ selectedIds.length }} selected</ion-button>
+      <div v-else class="roster-save-step">
+        <p v-if="!rosterName.trim()" id="roster-save-guidance" class="library-help" aria-live="polite">Enter a roster name before saving.</p>
+        <p v-else-if="!selectedIds.length" id="roster-save-guidance" class="library-help" aria-live="polite">Add at least one player before saving.</p>
+        <div class="library-actions">
+        <ion-button v-if="!rosterName.trim()" fill="outline" @click="focusRosterName">Enter Roster Name</ion-button>
+        <ion-button :aria-describedby="!rosterName.trim() || !selectedIds.length ? 'roster-save-guidance' : undefined" :disabled="!rosterName.trim() || !selectedIds.length || savingRoster || !!editingPlayerId" @click="saveRoster"><ion-icon :icon="saveOutline" slot="start" aria-hidden="true" />Save Roster · {{ selectedIds.length }} selected</ion-button>
         <ion-button fill="outline" :disabled="savingRoster" @click="cancelRosterEdit(); tab = 'rosters'">Cancel</ion-button>
+        </div>
       </div>
     </footer>
   </component>
@@ -279,6 +288,12 @@ export default {
     'importReview.error'(value) { if (this.tab === 'save' && value) this.notify(value, true); }
   },
   methods: {
+    async focusRosterName() {
+      const input = this.$refs.rosterNameInput?.$el;
+      if (!input) return;
+      input.scrollIntoView({ block: 'center', behavior: 'auto' });
+      await input.setFocus();
+    },
     selectAllPlayers() {
       this.selectedIds = [...new Set([...this.selectedIds, ...this.filteredPlayers.map(player => player.id)])];
     },
@@ -492,7 +507,7 @@ export default {
 .embedded-library .library-player-label span { overflow-wrap: anywhere; }
 .embedded-library .library-selection-footer { border-radius: 0 0 1rem 1rem; }
 .library-shell { padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); color: #26312c; }
-.library-toast-visible { padding-bottom: calc(40vh + env(safe-area-inset-bottom)); }
+/* Toasts offer Dismiss without changing the editing layout. */
 .library-header, .library-player-row, .library-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .library-player-row > .library-actions { gap: .5rem; }
 .library-player-row .library-player-label { flex-basis: 10rem; padding-inline: .25rem; }
@@ -517,6 +532,10 @@ p, h2, h3, label, small { overflow-wrap: break-word; }
   margin-top: 1rem;
   margin-bottom: 0.5rem;
 }
+.roster-name-step { margin-block: 1rem; padding: 1rem; border: 2px solid var(--ion-color-primary); border-radius: .75rem; background: #e9f7ef; }
+.roster-name-step h4 { margin: 0 0 .5rem; color: var(--ion-color-primary); font-size: 1.1rem; font-weight: 700; }
+.roster-name-step ion-input { --background: white; }
+.roster-save-step { width: 100%; min-width: 0; }
 .roster-members-count { font-size: 0.85rem; color: #6c757d; }
 .roster-members-empty { margin: 0.5rem 0 0.75rem; }
 .roster-editor-panel { margin-top: 0.5rem; }

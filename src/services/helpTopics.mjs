@@ -42,7 +42,7 @@ export const helpTopics = [
     'Correct spelling, remove unwanted entries, and keep one player per line before generating assignments.'
   ], notes: ['Good lighting and clear handwriting help. You can always type names manually.'] },
   { id: 'settings', title: 'Settings & Preferences', steps: [
-    'Open Settings → Court View to choose List or VS layouts.',
+    'Court assignments show Serving and Receiving teams in the VS layout.',
     'Use Player Numbers to show or hide roster numbers beside player names. These display preferences are saved on this device.',
     'Use Rate App to leave a store review, or Share App to invite friends. You can edit the share message before sending it.'
   ], notes: [] },

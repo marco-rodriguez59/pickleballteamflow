@@ -1,5 +1,5 @@
-/* Reuse the existing saved-library Ionic palette for this workflow only. */
-.saved-library-modal, .saved-roster-overlay, .saved-library-button, .saved-roster-toast {
+/* Shared green palette for saved-library and skill-setup controls. */
+.saved-library-modal, .saved-roster-overlay, .saved-library-button, .saved-roster-toast, .skill-setup {
   --ion-color-primary: #0d5132;
   --ion-color-primary-rgb: 13, 81, 50;
   --ion-color-primary-contrast: #fff;

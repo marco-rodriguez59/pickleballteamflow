@@ -2,7 +2,7 @@
   <div class="players-page">
     <header class="players-heading">
       <h1>Players &amp; Rosters</h1>
-      <p>Manage your saved players and rosters. Use <strong>Use for Play</strong> on any roster to load it into today's game.</p>
+      <p>Choose a saved roster to load into Game Setup. You can adjust the players before generating court assignments.</p>
     </header>
     <SavedRostersModal embedded :persistence="rosterNavigation.persistence" :names-text="rosterNavigation.namesText" :has-assignments="rosterNavigation.hasAssignments" @apply="applyRoster" @close="$router.push('/')" />
   </div>
