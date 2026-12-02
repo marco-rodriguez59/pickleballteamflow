@@ -1,5 +1,20 @@
 <template>
   <div class="home-page">
+    <ion-modal :is-open="levelEditorOpen" class="app-modal saved-library-modal" @didDismiss="levelEditorOpen = false">
+      <header class="level-editor-header"><h2>Assign Levels</h2><ion-button fill="outline" @click="levelEditorOpen = false">Cancel</ion-button></header>
+      <ion-content><div class="level-editor-body skill-setup">
+        <p>A = higher skill group · B = lower skill group. Changes apply only to today. Saved defaults stay unchanged.</p>
+        <p role="status">{{ draftCounts.A }} A · {{ draftCounts.B }} B · {{ draftCounts.unassigned }} unassigned</p>
+        <div class="level-bulk-actions"><ion-button fill="outline" @click="assignUnassigned('A')">Unassigned → A</ion-button><ion-button fill="outline" @click="assignUnassigned('B')">Unassigned → B</ion-button></div>
+        <div v-for="player in levelDraft" :key="player.id" class="today-level-row">
+          <span class="today-level-name">{{ player.name }}</span>
+          <SetupChoiceGroup :label="`${player.name}: level for today`" :options="editorChoices" v-model="player.skillLevel" :disabled="levelLocked(player.id)" />
+        </div>
+        <ion-button fill="outline" color="danger" @click="resetDraftLevels">Reset today's editable levels</ion-button>
+        <p v-if="levelEditorError" role="alert">{{ levelEditorError }}</p>
+      </div></ion-content>
+      <footer class="level-editor-header"><ion-button @click="applyLevelDraft">Apply Levels</ion-button><ion-button fill="outline" @click="levelEditorOpen = false">Cancel</ion-button></footer>
+    </ion-modal>
     <!-- =========================================================
          PAGE BRAND HEADER
     ========================================================== -->
@@ -13,11 +28,11 @@
 
       <div class="home-heading-copy">
         <div class="app-eyebrow">
-          PICKLEBALL TEAM FLOW
+          PLAY
         </div>
 
         <h1 class="page-title mb-2">
-          Pickleball Court Assignments
+          Pickleball Team Flow
         </h1>
 
         <p class="page-subtitle text-secondary mb-0">
@@ -29,6 +44,7 @@
     <!-- =========================================================
          TODAY'S PLAYERS
     ========================================================== -->
+    <div class="setup-columns">
     <section class="setup-section mb-4" aria-labelledby="players-card-title">
       <ion-card class="setup-card">
         <ion-card-content class="setup-card-content">
@@ -41,7 +57,7 @@
             </div>
 
             <div class="setup-heading-text">
-              <div class="setup-eyebrow">TODAY'S PLAYERS</div>
+
               <h2 id="players-card-title" class="h5 mb-0">
                 Who's Playing
               </h2>
@@ -64,7 +80,7 @@
 
                 <ion-button
                   v-if="players.length"
-                  fill="outline"
+                  fill="clear"
                   color="danger"
                   class="clear-roster-button"
                   aria-label="Clear today’s roster"
@@ -87,7 +103,7 @@
                 <span>Load Players &amp; Rosters</span>
               </span>
             </ion-button>
-            <ion-button fill="outline" class="saved-library-button" :disabled="!players.length" @click="openSaveRoster">
+            <ion-button v-if="players.length" fill="outline" class="saved-library-button" :disabled="!players.length" @click="openSaveRoster">
               <span class="saved-library-action-content">
                 <span class="saved-library-action-icon" aria-hidden="true"><ion-icon :icon="saveOutline" /></span>
                 <span>Save Players &amp; Roster</span>
@@ -180,9 +196,9 @@
             </div>
 
             <div class="setup-heading-text">
-              <div class="setup-eyebrow">GAME SETUP</div>
+
               <h2 id="config-card-title" class="h5 mb-0">
-                Courts &amp; Rounds
+                Game Setup
               </h2>
             </div>
           </div>
@@ -238,22 +254,21 @@
           </div>
 
           <section class="skill-setup" aria-label="Play format">
-            <div class="skill-heading"><h3 class="h5">Play Format</h3><span>Tap a card to choose</span></div>
-            <SetupChoiceGroup v-model="playFormat" :options="formatChoices" label="Play Format" cards :disabled="schedule.length > 0" />
+            <h3 class="h5">Play Format</h3>
+            <SetupChoiceGroup v-model="playFormat" :options="compactFormats" label="Play Format" cards class="refined-format-cards" :disabled="schedule.length > 0" />
             <details class="format-help">
               <summary>About play formats</summary>
-              <p v-for="(format, key) in playFormats" :key="key"><strong>{{ format.label }}:</strong> {{ format.help }}</p>
-              <p>Uneven groups may need mixed courts. Fair sit-outs come first in both skill formats.</p>
+              <p v-for="format in formatChoices" :key="format.value"><strong>{{ format.label }}:</strong> {{ format.value === 'standard' ? 'Rotate freely without levels.' : format.value === 'balanced' ? 'A+B versus A+B when possible.' : 'Keep the two skill groups on separate courts when possible.' }}</p>
+              <p>Uneven groups may need mixed courts. Fair sit-outs come first.</p>
+              <p v-if="skillSummary">{{ skillSummary }}</p>
             </details>
-            <p v-if="schedule.length">Clear Assignments to change the format or existing player levels. Completed rounds will be cleared only after confirmation.</p>
+            <p v-if="schedule.length">The format and existing levels stay locked during this session.</p>
             <template v-if="playFormat !== 'standard'">
-              <div class="skill-heading"><h3 class="h5">Levels for today</h3><span class="level-progress" role="status" aria-live="polite">{{ skillMissing ? `${todaySkills.entries.length - skillMissing} of ${todaySkills.entries.length} assigned` : `All ${todaySkills.entries.length} players assigned` }}</span></div>
-              <p>A = higher level · B = lower level<br>Today only—saved defaults stay unchanged.</p>
-              <div v-for="player in todaySkills.entries" :key="player.id" class="today-level-row">
-                <span class="today-level-name">{{ player.name }}<small v-if="!player.skillLevel">Not assigned</small></span>
-                <SetupChoiceGroup :label="`${player.name}: level for today`" :options="levelChoices" :model-value="player.skillLevel" :disabled="schedule.length > 0 && sessionSkills.some(p => p.id === player.id)" @update:model-value="setTodayLevel(player.id, $event)" />
-              </div>
-              <p>{{ skillSummary }}</p>
+              <div class="skill-heading"><h3 class="h5">Levels for today</h3><span>Today only</span></div>
+              <p role="status">{{ levelCounts.A }} A · {{ levelCounts.B }} B · {{ levelCounts.unassigned }} unassigned</p>
+              <ion-button fill="outline" class="saved-library-button assign-levels-action" @click="openLevelEditor">
+                <span class="saved-library-action-content"><span class="saved-library-action-icon" aria-hidden="true"><ion-icon :icon="peopleOutline" /></span><span>Assign Levels</span></span>
+              </ion-button>
             </template>
           </section>
 
@@ -281,7 +296,7 @@
                 {{
                   Math.max(
                     players.length -
-                      (courtCount * 4),
+                      (Math.min(courtCount, fullCourtCount) * 4),
                     0
                   )
                 }}
@@ -297,6 +312,7 @@
             aria-live="polite"
             aria-atomic="true"
           >
+            <p v-if="duplicateGuidance">{{ duplicateGuidance }}</p>
             <p v-if="skillGuidance">{{ skillGuidance }}</p>
             <p v-if="rosterGuidance">{{ rosterGuidance }}</p>
             <p v-if="courtCapacityGuidance">{{ courtCapacityGuidance }}</p>
@@ -305,6 +321,7 @@
           <ion-button
             expand="block"
             class="generate-button"
+            v-if="!schedule.length"
             :disabled="!canGenerate"
             aria-describedby="roster-instructions setup-guidance"
             @click="generate()"
@@ -348,12 +365,14 @@
                 slot="start"
               />
 
-              Clear Assignments
+              Start New Session
             </ion-button>
           </div>
         </ion-card-content>
       </ion-card>
     </section>
+
+    </div>
 
     <!-- =========================================================
          COURT ASSIGNMENTS
@@ -524,11 +543,11 @@
                       player.id
                     "
                   >
-                    #{{ player.id }}
+                    #{{ player.rosterNumber ?? player.id }}
                   </span>
 
                   <span class="sit-out-player-name">
-                    {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
+                    {{ player.name }}
                   </span>
                 </span>
               </div>
@@ -566,7 +585,7 @@
                   </div>
 
                   <h4 class="court-title">
-                    Court {{ court.courtNumber }} <small v-if="sessionFormat !== 'standard'">· {{ skillCourtLabel(court) }}</small>
+                    Court {{ court.courtNumber }}
                   </h4>
                 </div>
 
@@ -608,11 +627,11 @@
                         v-if="showNumbers"
                         class="player-number"
                       >
-                        #{{ player.id }}
+                        #{{ player.rosterNumber ?? player.id }}
                       </span>
 
                       <span class="vs-player-name">
-                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
+                        {{ player.name }}
                       </span>
                       <ion-icon
                         v-if="!round.closed"
@@ -664,11 +683,11 @@
                         v-if="showNumbers"
                         class="player-number"
                       >
-                        #{{ player.id }}
+                        #{{ player.rosterNumber ?? player.id }}
                       </span>
 
                       <span class="vs-player-name">
-                        {{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span>
+                        {{ player.name }}
                       </span>
                       <ion-icon
                         v-if="!round.closed"
@@ -850,7 +869,7 @@
               >
                 <span class="sub-player-option-name">
                   <span v-if="showNumbers" class="player-number">
-                    #{{ option.player.id }}
+                    #{{ option.player.rosterNumber ?? option.player.id }}
                   </span>
                   <span class="sub-player-option-name-text">
                     {{ option.player.name }}
@@ -1139,6 +1158,8 @@ export default {
         isPlatform('android') ||
         isPlatform('mobile'),
 
+      levelEditorOpen: false, levelDraft: [], levelEditorError: '',
+      editorChoices: [{value:'A',label:'A'},{value:'B',label:'B'},{value:null,label:'Unassigned'}],
       playFormats: PLAY_FORMATS,
       formatChoices: [
         { value: 'standard', label: 'Standard Rotation', description: 'No skill levels needed' },
@@ -1211,6 +1232,14 @@ export default {
   },
 
   computed: {
+    compactFormats() { return this.formatChoices.map(({value,label})=>({value,label})); },
+    levelCounts() { return this.countLevels(this.todaySkills.entries); },
+    draftCounts() { return this.countLevels(this.levelDraft); },
+    duplicateGuidance() {
+      const seen = new Set(), duplicates = new Set();
+      for (const {name} of this.players) { const key = name.normalize('NFKC').toLowerCase(); if(seen.has(key)) duplicates.add(name); seen.add(key); }
+      return duplicates.size ? `Add an identifier for players with the same name (${[...duplicates].join(', ')}), such as Alex M and Alex R. No players have been removed.` : '';
+    },
     skillMissing() { return this.playFormat === 'standard' ? 0 : this.todaySkills.entries.filter(p => !p.skillLevel).length; },
     skillGuidance() { return this.skillMissing ? `Assign A or B to ${this.skillMissing} remaining ${this.skillMissing === 1 ? 'player' : 'players'} to use ${PLAY_FORMATS[this.playFormat].label}.` : ''; },
     skillSummary() {
@@ -1279,7 +1308,7 @@ export default {
 
     canGenerate() {
       return (
-        this.players.length >= 8 &&
+        !this.schedule.length && !this.duplicateGuidance && this.players.length >= 8 &&
         this.players.length <= 24 &&
         this.courtCount > 0 &&
         this.roundCount > 0 && !this.skillMissing
@@ -1339,6 +1368,21 @@ export default {
   },
 
   methods: {
+    countLevels(entries) { return {A:entries.filter(p=>p.skillLevel==='A').length,B:entries.filter(p=>p.skillLevel==='B').length,unassigned:entries.filter(p=>!p.skillLevel).length}; },
+    levelLocked(id) { return this.schedule.length > 0 && this.sessionSkills.some(p=>p.id===id); },
+    openLevelEditor() { this.levelDraft = this.todaySkills.entries.map(p=>({...p})); this.levelEditorError=''; this.levelEditorOpen=true; },
+    assignUnassigned(level) { this.levelDraft=this.levelDraft.map(p=>!p.skillLevel && !this.levelLocked(p.id)?{...p,skillLevel:level}:p); },
+    async resetDraftLevels() {
+      const alert=await alertController.create({header:"Reset today's editable levels?",message:'This clears levels in this draft only. Apply keeps the changes; Cancel discards them. Saved defaults and active-session levels stay unchanged.',cssClass:'saved-roster-overlay',buttons:[{text:'Cancel',role:'cancel'},{text:'Reset',role:'confirm'}]});
+      await alert.present(); if((await alert.onDidDismiss()).role==='confirm') this.levelDraft=this.levelDraft.map(p=>this.levelLocked(p.id)?p:{...p,skillLevel:null});
+    },
+    applyLevelDraft() {
+      const entries=this.todaySkills.entries.map(p=>{ const draft=this.levelDraft.find(d=>d.id===p.id && d.name===p.name); return draft&&!this.levelLocked(p.id)?{...p,skillLevel:draft.skillLevel}:p; });
+      const snapshot=this.rosterPersistence.snapshot();
+      const result=this.rosterPersistence.saveAtomic({...snapshot.data,workingRoster:{...snapshot.data.workingRoster,skillEntries:entries}});
+      if(result.status!=='ready') {this.levelEditorError='Levels could not be saved. Your changes remain here. Try again or Cancel.';return;}
+      this.todaySkills.entries=entries; this.levelEditorOpen=false;
+    },
     syncTodaySkills() {
       this.todaySkills = reconcileToday(this.namesText, this.todaySkills.entries, this.rosterPersistence.snapshot().data.players, this.todaySkills.nextId);
     },
@@ -2026,6 +2070,8 @@ export default {
     },
 
     generate() {
+      if (this.schedule.length) { this.showMessage('Use Regenerate Open Rounds to preserve completed rounds, or confirm Start New Session.'); return; }
+      if (this.duplicateGuidance) { this.showMessage(this.duplicateGuidance); return; }
       if (this.skillMissing) { this.showMessage(this.skillGuidance); return; }
       if (
         !this.players ||
@@ -2083,21 +2129,8 @@ export default {
         return;
       }
 
-      const uniquePeople =
-        [...new Set(people)];
-
-      if (
-        uniquePeople.length !==
-        people.length
-      ) {
-        this.showMessage(
-          'Warning: Duplicate names detected. Using unique names only.',
-          'alert alert-warning'
-        );
-      }
-
       this.sessionFormat = this.playFormat;
-      this.sessionSkills = this.todaySkills.entries.map(p=>({...p}));
+      this.sessionSkills = this.todaySkills.entries.map((p, index)=>({...p, rosterNumber: index + 1}));
       const roster =
         this.players.map(
           p => ({
@@ -2333,9 +2366,10 @@ export default {
     // ---------------------------------------------------------
 
     regenerateRemaining() {
+      if (this.duplicateGuidance) { this.showMessage(this.duplicateGuidance); return; }
       if (this.sessionFormat !== 'standard') {
         if(this.players.length < 8 || this.players.length > 24 || this.skillMissing) { this.showMessage(this.skillGuidance || 'Please enter between 8 and 24 player names.'); return; }
-        const roster = this.todaySkills.entries.map(p=>({...p,skillLevel:this.sessionSkills.find(old=>old.id===p.id)?.skillLevel ?? p.skillLevel}));
+        const roster = this.todaySkills.entries.map((p, index)=>({...p,rosterNumber: index + 1,skillLevel:this.sessionSkills.find(old=>old.id===p.id)?.skillLevel ?? p.skillLevel}));
         this.schedule = regenerateSkillSchedule(this.schedule,roster,this.courtCount,this.sessionFormat);
         this.sessionSkills = roster.map(p=>({...p}));
         this.showMessage('Open rounds regenerated using the session skill levels. Completed rounds are unchanged.', 'alert alert-success');
@@ -5105,4 +5139,22 @@ input:focus-visible {
 .today-level-name { flex: 1 1 10rem; min-width: 0; overflow-wrap: break-word; font-weight: 700; }
 .today-level-name small { display: block; font-size: .85em; font-weight: 600; }
 .skill-setup p { margin-block: .75rem; }
+</style>
+
+<style scoped>
+.home-brand-heading { display: none; }
+.setup-heading-text h2 { color: #183c2c; font-size: 1.25rem; font-weight: 700; }
+.setup-columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-items: start; }
+.setup-columns > section { min-width: 0; }
+@media(min-width: 70rem) { .setup-columns { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+.level-editor-header { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; padding:1rem; padding-bottom:max(1rem,env(safe-area-inset-bottom)); }
+.level-editor-header h2 { font-size:1.3rem; margin:0; }
+.level-editor-body { padding:1rem; }
+.level-bulk-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.setting-helper,.setup-guidance,.roster-instruction { font-size:1rem; }
+</style>
+
+<style scoped>
+.refined-format-cards :deep(button) { min-height: 64px; padding: .875rem 1rem; align-items: center; }
+.assign-levels-action { width: 100%; }
 </style>

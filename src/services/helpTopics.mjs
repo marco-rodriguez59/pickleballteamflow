@@ -2,9 +2,9 @@
 export const helpTopics = [
   { id: 'skill-levels', title: 'Optional Skill Levels & Play Formats', steps: [
     'Standard Rotation is the default. Enter names and play without assigning skill levels; saved levels do not affect Standard assignments.',
-    'For skill-aware play, choose Balanced Mix or Group by Level in Game Setup. Assign each player A (higher-level group) or B (lower-level group). Unassigned players need a level before generation.',
+    'For skill-aware play, choose Balanced Mix or Group by Level in Game Setup. Open Assign Levels and choose A (higher-level group), B (lower-level group), or Unassigned. Bulk actions fill only unassigned players. Apply Levels keeps today-only changes; Cancel discards the draft. All players need a level before generation.',
     'Balanced Mix creates A+B teams against A+B teams on as many courts as possible. Uneven counts may need same-level or mixed exception courts.',
-    'Group by Level places A courts first, then B courts, with mixed overflow when a group cannot fill a complete court. Sit-out fairness always comes first.',
+    'Group by Level keeps skill groups on separate courts where possible, with mixed groups when needed. Sit-out fairness always comes first. Assignments and swaps show neutral court numbers and names, without individual skill labels.',
     'Existing saved players start Unassigned after updating; no level is guessed. Use the pencil in Saved Players to set Default skill level. You can also edit names and defaults while editing a saved roster; Save Roster commits them together and Cancel discards them.',
     'Default skill level in Players is optional and used when a player is loaded into a game. Levels for today on Play lets you adjust those starting values without changing saved players. You can also enter names and assign today’s levels without saving anyone. Existing session levels and format are locked until assignments are cleared with confirmation.',
     'Regenerate Open Rounds uses the session format, levels and actual completed-round partners and opponents, including swaps. Completed rounds remain unchanged. New guests need a level before skill-aware regeneration.'
@@ -12,7 +12,7 @@ export const helpTopics = [
   { id: 'getting-started', title: 'Getting Started', steps: [
     'Start on Play: enter 8–24 names, one per line, or Scan Names from Photo. No saved-player setup is required. Load Players & Rosters is optional.',
     'Choose 2–12 available courts and the number of rounds. Each full court needs four players; extra players rotate through sit-outs.',
-    'Tap Generate Court Assignments, then check the first round’s courts and Sit Out list.'
+    'Tap Generate Court Assignments, then check the first round’s courts and Sit Out list. During a session, use Regenerate Open Rounds to preserve completed rounds. Start New Session requires confirmation before clearing assignments.'
   ], notes: ['Pickleball Team Flow varies partners and opponents, reduces repeat partnerships, and distributes sit-outs as evenly as possible.'] },
   { id: 'saved-rosters', title: 'Saved Players & Rosters', steps: [
     'To save regular players: open Players → Players → Add Players. Enter one or more names, one per line, then Save Players. Repeated or already-saved names are reported and skipped. Use the pencil to edit a name.',
