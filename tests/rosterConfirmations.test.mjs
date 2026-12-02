@@ -102,7 +102,7 @@ test('failed editor commit retains staged entries and selection for retry; succe
 test('successful generation positions the first round only after rendering', async () => {
   const api = methods('Home.vue', {buildSkillRound:(_roster,index)=>({index,sitOut:[],closed:false})});
   let afterRender, focused;
-  const state = {playFormat:'standard',todaySkills:{entries:[]},players:Array.from({length:8},(_,i)=>({id:i+1,name:'Player '+i})),namesText:Array.from({length:8},(_,i)=>'Player '+i).join('\n'),courtCount:2,roundCount:3,showMessage(){},$nextTick(fn){afterRender=fn;},focusRound(round){focused=round;}};
+  const state = {schedule:[],playFormat:'standard',todaySkills:{entries:[]},players:Array.from({length:8},(_,i)=>({id:i+1,name:'Player '+i})),namesText:Array.from({length:8},(_,i)=>'Player '+i).join('\n'),courtCount:2,roundCount:3,showMessage(){},$nextTick(fn){afterRender=fn;},focusRound(round){focused=round;}};
   api.generate.call(state);
   assert.equal(focused,undefined);
   assert.equal(state.schedule.length,3);
@@ -131,4 +131,32 @@ test('setup actions open the player selector without changing a session', () => 
   assert.equal(state.selectorOpen, true);
   assert.equal(state.namesText, 'Alex');
   assert.equal(state.schedule[0].closed, true);
+});
+
+
+test('Generate cannot replace an existing schedule or completed rounds', () => {
+  const api=methods('Home.vue'); const schedule=[{index:1,closed:true,courts:[]}];
+  const state={schedule,showMessage(){}};api.generate.call(state);assert.equal(state.schedule,schedule);
+});
+test('level draft bulk assignment preserves explicit choices and locked players', () => {
+  const api=methods('Home.vue');const state={levelDraft:[{id:1,skillLevel:'B'},{id:2,skillLevel:null},{id:3,skillLevel:null}],levelLocked:id=>id===3};
+  api.assignUnassigned.call(state,'A');assert.equal(state.levelDraft[0].skillLevel,'B');assert.equal(state.levelDraft[1].skillLevel,'A');assert.equal(state.levelDraft[2].skillLevel,null);
+});
+test('failed level Apply retains draft and current levels; successful Apply keeps saved defaults unchanged', () => {
+  const api=methods('Home.vue');let ready=false;const data=emptyRosterData();let next;
+  const state={todaySkills:{entries:[{id:1,name:'Alex',skillLevel:null}]},levelDraft:[{id:1,name:'Alex',skillLevel:'A'}],levelLocked:()=>false,levelEditorOpen:true,rosterPersistence:{snapshot:()=>({data}),saveAtomic:n=>{next=n;return {status:ready?'ready':'unavailable'};}}};
+  api.applyLevelDraft.call(state);assert.equal(state.todaySkills.entries[0].skillLevel,null);assert.equal(state.levelEditorOpen,true);
+  ready=true;api.applyLevelDraft.call(state);assert.equal(state.todaySkills.entries[0].skillLevel,'A');assert.equal(state.levelEditorOpen,false);assert.deepEqual(next.players,data.players);
+});
+
+
+test('skill generation numbers the current roster without changing stable identities', () => {
+  let received;
+  const api=methods('Home.vue',{buildSkillRound:(roster,index)=>{received=roster;return {index,courts:[{players:roster}],sitOut:[],closed:false};}});
+  const entries=Array.from({length:10},(_,i)=>({id:60+i,name:'Player '+i,skillLevel:i<5?'A':'B'}));
+  const state={schedule:[],playFormat:'balanced',todaySkills:{entries},players:entries,namesText:entries.map(p=>p.name).join('\n'),courtCount:2,roundCount:1,showMessage(){},$nextTick(){}};
+  api.generate.call(state);
+  assert.deepEqual(Array.from(received,p=>p.rosterNumber),[1,2,3,4,5,6,7,8,9,10]);
+  assert.deepEqual(Array.from(received,p=>p.id),entries.map(p=>p.id));
+  assert.ok(entries.every(p=>!('rosterNumber' in p)));
 });
