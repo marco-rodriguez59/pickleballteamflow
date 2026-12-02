@@ -238,20 +238,22 @@
           </div>
 
           <section class="skill-setup" aria-label="Play format">
-            <ion-select v-model="playFormat" label="Play Format" label-placement="stacked" fill="outline" interface="popover" :interface-options="{ cssClass: 'saved-roster-overlay' }" :disabled="schedule.length > 0" aria-describedby="play-format-help">
-              <ion-select-option v-for="(format, key) in playFormats" :key="key" :value="key">{{ format.label }}</ion-select-option>
-            </ion-select>
-            <p id="play-format-help" class="small text-secondary">{{ playFormats[playFormat].help }}</p>
-            <p v-if="schedule.length" class="small text-secondary">Clear Assignments to change the format or existing player levels. Completed rounds will be cleared only after confirmation.</p>
+            <div class="skill-heading"><h3 class="h5">Play Format</h3><span>Tap a card to choose</span></div>
+            <SetupChoiceGroup v-model="playFormat" :options="formatChoices" label="Play Format" cards :disabled="schedule.length > 0" />
+            <details class="format-help">
+              <summary>About play formats</summary>
+              <p v-for="(format, key) in playFormats" :key="key"><strong>{{ format.label }}:</strong> {{ format.help }}</p>
+              <p>Uneven groups may need mixed courts. Fair sit-outs come first in both skill formats.</p>
+            </details>
+            <p v-if="schedule.length">Clear Assignments to change the format or existing player levels. Completed rounds will be cleared only after confirmation.</p>
             <template v-if="playFormat !== 'standard'">
-              <h3 class="h5">Levels for today</h3>
-              <p class="small text-secondary">Saved defaults are filled in when you load players. These changes won’t update your saved players.</p>
-              <p class="small text-secondary">A is the higher-level group; B is the lower-level group. You can assign levels here without saving players.</p>
+              <div class="skill-heading"><h3 class="h5">Levels for today</h3><span class="level-progress" role="status" aria-live="polite">{{ skillMissing ? `${todaySkills.entries.length - skillMissing} of ${todaySkills.entries.length} assigned` : `All ${todaySkills.entries.length} players assigned` }}</span></div>
+              <p>A = higher level · B = lower level<br>Today only—saved defaults stay unchanged.</p>
               <div v-for="player in todaySkills.entries" :key="player.id" class="today-level-row">
-                <span>{{ player.name }}<span v-if="sessionFormat !== 'standard' && player.skillLevel" class="skill-level-badge" :aria-label="`Skill level ${player.skillLevel}`">{{ player.skillLevel }}</span></span>
-                <SkillLevelSelect :name="player.name" :model-value="player.skillLevel" :disabled="schedule.length > 0 && sessionSkills.some(p => p.id === player.id)" @update:model-value="setTodayLevel(player.id, $event)" />
+                <span class="today-level-name">{{ player.name }}<small v-if="!player.skillLevel">Not assigned</small></span>
+                <SetupChoiceGroup :label="`${player.name}: level for today`" :options="levelChoices" :model-value="player.skillLevel" :disabled="schedule.length > 0 && sessionSkills.some(p => p.id === player.id)" @update:model-value="setTodayLevel(player.id, $event)" />
               </div>
-              <p class="small text-secondary">{{ skillSummary }}</p>
+              <p>{{ skillSummary }}</p>
             </template>
           </section>
 
@@ -1173,7 +1175,7 @@ import courtLayoutIcon from '../assets/court-layout.svg';
 import { openRateApp, recordGameCompleted, markRated, markDeclined, requestCompletionReview } from '../services/rateApp.js';
 import { inject } from 'vue';
 import PlayerRosterSelector from './PlayerRosterSelector.vue';
-import SkillLevelSelect from './SkillLevelSelect.vue';
+import SetupChoiceGroup from './SetupChoiceGroup.vue';
 import { PLAY_FORMATS, buildSkillRound, regenerateSkillSchedule, composition } from '../services/skillScheduling.mjs';
 import { reconcileToday, applySavedDefaults } from '../services/skillRoster.mjs';
 import { prepareRosterSelection } from '../services/rosterSelection.mjs';
@@ -1184,7 +1186,7 @@ export default {
 
   components: {
     PlayerRosterSelector,
-    SkillLevelSelect,
+    SetupChoiceGroup,
     IonButton,
     IonCard,
     IonCardContent,
@@ -1237,6 +1239,15 @@ export default {
         isPlatform('mobile'),
 
       playFormats: PLAY_FORMATS,
+      formatChoices: [
+        { value: 'standard', label: 'Standard Rotation', description: 'No skill levels needed' },
+        { value: 'balanced', label: 'Balanced Mix', description: 'A+B teams whenever possible' },
+        { value: 'grouped', label: 'Group by Level', description: 'Separate A and B courts when possible' }
+      ],
+      levelChoices: [
+        { value: 'A', label: 'A', accessibleLabel: 'A — higher level' },
+        { value: 'B', label: 'B', accessibleLabel: 'B — lower level' }
+      ],
       playFormat: data.workingRoster.playFormat || 'standard',
       todaySkills: reconcileToday(data.workingRoster.namesText, data.workingRoster.skillEntries || [], data.players, data.workingRoster.nextSkillId || 1),
       sessionFormat: 'standard',
@@ -5188,4 +5199,19 @@ input:focus-visible {
   font-size: 0.85rem;
   margin: 0;
 }
+</style>
+
+<style scoped>
+.skill-setup { margin-block: 1.25rem; color: var(--ion-color-dark, #18382c); }
+.skill-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.skill-heading h3 { margin: 0; color: var(--ion-color-primary); font-weight: 750; }
+.skill-heading > span { font-size: .9em; }
+.level-progress { background: var(--ion-color-light); border-radius: 1rem; padding: .3rem .7rem; font-weight: 700; }
+.format-help { margin-block: .75rem 1.25rem; }
+.format-help summary { min-height: 48px; align-content: center; color: var(--ion-color-primary); font-weight: 700; cursor: pointer; }
+.format-help summary:focus-visible { outline: 3px solid var(--ion-color-primary); outline-offset: 3px; }
+.today-level-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1rem; border-top: 1px solid var(--ion-color-light-shade); }
+.today-level-name { flex: 1 1 10rem; min-width: 0; overflow-wrap: break-word; font-weight: 700; }
+.today-level-name small { display: block; font-size: .85em; font-weight: 600; }
+.skill-setup p { margin-block: .75rem; }
 </style>
